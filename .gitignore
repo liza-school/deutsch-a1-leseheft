@@ -1,0 +1,7 @@
+# Робочі й системні файли
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+# Джерельні PDF підручника тут не зберігаємо (копірайт Hueber)
+*.pdf
