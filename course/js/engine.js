@@ -1,5 +1,5 @@
-/* Рушій курсу читання: маршрути, відмалювання блоків, перевірка вправ, прогрес.
-   Інтерфейс українською, матеріал німецькою. Без бібліотек і збірки. */
+/* Kursmotor: Routen, Blöcke zeichnen, Aufgaben prüfen, Fortschritt.
+   Alles auf Deutsch (A1). Keine Bibliotheken, kein Build. */
 
 const COURSE = (function () {
   const STORE_KEY = "deutsch-a1-leseheft.v1";
@@ -8,19 +8,14 @@ const COURSE = (function () {
   let store = { done: {} };
   try {
     store = Object.assign(store, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
-  } catch (e) {
-    /* зіпсоване сховище ігноруємо */
-  }
+  } catch (e) {}
   if (!store.done || typeof store.done !== "object" || Array.isArray(store.done)) store.done = {};
 
   function save() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(store));
-    } catch (e) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
   }
 
   const isDone = (key) => Boolean(store.done[key]);
-
   function markDone(key) {
     if (store.done[key]) return;
     store.done[key] = true;
@@ -28,7 +23,7 @@ const COURSE = (function () {
     refreshProgress();
   }
 
-  /* ---------- помічники DOM ---------- */
+  /* ---------- DOM-Helfer ---------- */
 
   function el(tag, attrs, ...kids) {
     const node = document.createElement(tag);
@@ -50,11 +45,11 @@ const COURSE = (function () {
     return el("div", { class: "bar" }, fill);
   }
 
-  const CHEERS = ["Richtig!", "Genau so.", "Sehr gut!", "Точно.", "Саме так.", "Super!"];
+  const CHEERS = ["Richtig!", "Genau!", "Sehr gut!", "Super!", "Prima!", "Klasse!", "Stimmt!"];
   const randomOf = (list) => list[Math.floor(Math.random() * list.length)];
 
-  /* Мʼяке порівняння: регістр, апостроф, зайві пробіли й крапка в кінці не рахуються.
-     Німецькі умлаути й ß приймаємо і в простому записі (ä=ae, ö=oe, ü=ue, ß=ss). */
+  /* Weicher Vergleich: Groß/Klein, Apostroph, Leerzeichen und Schluss-Punkt egal.
+     Umlaute auch als ae/oe/ue/ss erlaubt. */
   function normalize(text) {
     return String(text)
       .toLowerCase()
@@ -64,8 +59,7 @@ const COURSE = (function () {
       .trim();
   }
   function loosen(text) {
-    return normalize(text)
-      .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+    return normalize(text).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
   }
   const matches = (mine, accept) => {
     const a = normalize(mine), b = loosen(mine);
@@ -82,67 +76,41 @@ const COURSE = (function () {
   }
 
   const TAGS = {
-    text: "текст", story: "історія", idea: "правило", summary: "підсумок",
-    terms: "словник", quiz: "вибери", multi: "кілька", order: "по порядку",
-    input: "впиши", wortigel: "слово-їжак", cloze: "пропуски", match: "зʼєднай",
-    truefalse: "так / ні", whosaid: "хто каже", anagram: "збери слово", open: "творче",
+    text: "Text", story: "Geschichte", idea: "Regel", summary: "Das Wichtigste",
+    terms: "Wörter", quiz: "Wähle", multi: "Mehrere", order: "Reihenfolge",
+    input: "Schreib", correct: "Korrigiere", wortigel: "Wortigel", cloze: "Lücken",
+    match: "Verbinde", truefalse: "richtig / falsch", whosaid: "Wer sagt das?",
+    anagram: "Wortsalat", open: "Schreib selbst",
   };
 
-  /* Драбинка підказок: кожна запалена підказка показує рівно один крок. */
-  function hintLadder(list) {
-    const lines = el("div", { class: "hint-lines" });
-    const button = el("button", { class: "ghost-btn candle", type: "button" });
-    let lit = 0;
-    function paint() {
-      button.textContent = lit < list.length ? "Підказка (" + (lit + 1) + " з " + list.length + ")" : "Підказок більше немає";
-      button.disabled = lit >= list.length;
-    }
-    button.addEventListener("click", () => {
-      if (lit >= list.length) return;
-      lines.append(el("div", { class: "hint-line" }, el("span", { class: "flame", text: "💡" }), el("span", { html: list[lit] })));
-      lit += 1;
-      paint();
-    });
-    paint();
-    return el("div", { class: "hint-box" }, lines, el("div", { class: "toolbar" }, button));
-  }
-
   function card(kind, title, corner, bodyKids) {
-    return el(
-      "section",
-      { class: "block " + kind },
+    return el("section", { class: "block " + kind },
       el("div", { class: "block-head" }, el("span", { class: "tag", text: TAGS[kind] || kind }), el("span", { text: title }), corner),
-      el("div", { class: "block-body" }, bodyKids)
-    );
+      el("div", { class: "block-body" }, bodyKids));
   }
+  const doneCorner = (ctx) => el("span", { class: "done-mark", text: isDone(ctx.key) ? "✓" : "" });
 
-  function doneCorner(ctx) {
-    return el("span", { class: "done-mark", text: isDone(ctx.key) ? "✓" : "" });
-  }
-
-  /* ---------- блоки ---------- */
+  /* ---------- Blöcke ---------- */
 
   const BLOCKS = {
     text: (b) => el("section", { class: "block plain", html: b.html }),
-    story: (b) => card("story", b.title || "Історія", null, [el("div", { html: b.html })]),
-    idea: (b) => card("idea", b.title || "Правило", null, [el("div", { html: b.html })]),
-    summary: (b) => card("summary", b.title || "Головне", null, [el("div", { html: b.html })]),
-    terms: (b) =>
-      card("terms", b.title || "Словник", null, [
-        el("table", { class: "terms" }, b.items.map((it) => el("tr", {}, el("td", { html: it.t }), el("td", { html: it.d })))),
-      ]),
+    story: (b) => card("story", b.title || "Geschichte", null, [el("div", { html: b.html })]),
+    idea: (b) => card("idea", b.title || "Regel", null, [el("div", { html: b.html })]),
+    summary: (b) => card("summary", b.title || "Das Wichtigste", null, [el("div", { html: b.html })]),
+    terms: (b) => card("terms", b.title || "Wörter", null, [
+      el("table", { class: "terms" }, b.items.map((it) => el("tr", {}, el("td", { html: it.t }), el("td", { html: it.d })))),
+    ]),
     fold: (b) => el("section", { class: "block plain" }, el("details", {}, el("summary", { text: b.title }), el("div", { html: b.html }))),
-    image: (b) =>
-      el("figure", { class: "figure" },
-        el("img", { src: "img/" + b.src, alt: b.alt || b.caption || "" }),
-        b.caption ? el("figcaption", { html: b.caption }) : null),
+    image: (b) => el("figure", { class: "figure" },
+      el("img", { src: "img/" + b.src, alt: b.alt || b.caption || "" }),
+      b.caption ? el("figcaption", { html: b.caption }) : null),
 
-    /* Одна правильна відповідь. */
+    /* Eine richtige Antwort. */
     quiz(b, ctx) {
       const verdict = el("div", { class: "verdict" });
       const doneMark = doneCorner(ctx);
       const options = el("div", { class: "options" });
-      const letters = "АБВГДЕ";
+      const letters = "ABCDEF";
       b.options.forEach((txt, index) => {
         const option = el("button", { class: "option", type: "button" }, el("span", { class: "letter", text: letters[index] }), el("span", { html: txt }));
         option.addEventListener("click", () => {
@@ -156,20 +124,20 @@ const COURSE = (function () {
           } else {
             option.classList.add("wrong");
             verdict.className = "verdict no";
-            verdict.textContent = (b.wrong || "Не те.") + " Спробуй ще — за помилку нічого не буває.";
+            verdict.textContent = (b.wrong || "Nicht ganz.") + " Versuch es nochmal — Fehler kosten nichts.";
           }
         });
         options.append(option);
       });
-      return card("quiz", b.title || "Вибери правильне", doneMark, [el("div", { html: b.question }), options, verdict]);
+      return card("quiz", b.title || "Wähle die richtige Antwort", doneMark, [el("div", { html: b.question }), options, verdict]);
     },
 
-    /* Кілька правильних відповідей. */
+    /* Mehrere richtige Antworten. */
     multi(b, ctx) {
       const verdict = el("div", { class: "verdict" });
       const doneMark = doneCorner(ctx);
       const options = el("div", { class: "options" });
-      const letters = "АБВГДЕЖЗ";
+      const letters = "ABCDEFGH";
       const picked = new Set();
       b.options.forEach((txt, index) => {
         const option = el("button", { class: "option", type: "button" }, el("span", { class: "letter", text: letters[index] }), el("span", { html: txt }));
@@ -177,18 +145,13 @@ const COURSE = (function () {
           picked.has(index) ? picked.delete(index) : picked.add(index);
           option.classList.toggle("picked", picked.has(index));
           option.classList.remove("right", "wrong");
-          verdict.className = "verdict";
-          verdict.textContent = "";
+          verdict.className = "verdict"; verdict.textContent = "";
         });
         options.append(option);
       });
-      const checkBtn = el("button", { class: "btn", type: "button", text: "Перевірити ✓" });
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
       checkBtn.addEventListener("click", () => {
-        if (!picked.size) {
-          verdict.className = "verdict no";
-          verdict.textContent = "Познач хоча б один варіант.";
-          return;
-        }
+        if (!picked.size) { verdict.className = "verdict no"; verdict.textContent = "Wähle mindestens eine Antwort."; return; }
         const right = new Set(b.answers);
         let ok = right.size === picked.size;
         right.forEach((i) => { if (!picked.has(i)) ok = false; });
@@ -200,24 +163,21 @@ const COURSE = (function () {
         if (ok) {
           verdict.className = "verdict ok";
           verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-          doneMark.textContent = "✓";
-          markDone(ctx.key);
+          doneMark.textContent = "✓"; markDone(ctx.key);
         } else {
           verdict.className = "verdict no";
-          verdict.textContent = "Ще ні. Зеленим — правильні. Прочитай і спробуй ще раз.";
+          verdict.textContent = "Noch nicht. Grün ist richtig — lies und versuch es nochmal.";
           picked.clear();
         }
       });
-      return card("multi", b.title || "Кілька відповідей", doneMark, [
+      return card("multi", b.title || "Wähle alle richtigen Antworten", doneMark, [
         el("div", { html: b.question }),
-        el("div", { html: "<i>Познач усі правильні, тоді «Перевірити».</i>" }),
-        options,
-        el("div", { class: "toolbar" }, checkBtn),
-        verdict,
+        el("div", { html: "<i>Wähle alle richtigen Antworten, dann «Prüfen».</i>" }),
+        options, el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
     },
 
-    /* Постав по порядку. */
+    /* In die richtige Reihenfolge bringen. */
     order(b, ctx) {
       const verdict = el("div", { class: "verdict" });
       const doneMark = doneCorner(ctx);
@@ -225,74 +185,148 @@ const COURSE = (function () {
       const chips = el("div", { class: "chips" });
       let step = 0;
       function build() {
-        step = 0;
-        slots.textContent = "";
-        chips.textContent = "";
+        step = 0; slots.textContent = ""; chips.textContent = "";
         b.items.forEach((_, i) => slots.append(el("div", { class: "slot", text: i + 1 + ". …" })));
         shuffled(b.items.map((text, index) => ({ text, index }))).forEach((item) => {
           const chip = el("button", { class: "chip", type: "button", html: item.text });
           chip.addEventListener("click", () => {
             if (item.index !== step) {
-              chip.classList.add("wrong");
-              setTimeout(() => chip.classList.remove("wrong"), 600);
-              verdict.className = "verdict no";
-              verdict.textContent = "Не цей — спершу те, що раніше.";
+              chip.classList.add("wrong"); setTimeout(() => chip.classList.remove("wrong"), 600);
+              verdict.className = "verdict no"; verdict.textContent = "Nicht dieser — zuerst das, was vorher passiert.";
               return;
             }
-            chip.classList.add("used");
-            chip.disabled = true;
+            chip.classList.add("used"); chip.disabled = true;
             const slot = slots.children[step];
-            slot.className = "slot filled";
-            slot.innerHTML = step + 1 + ". " + item.text;
-            step += 1;
-            verdict.className = "verdict";
-            verdict.textContent = "";
+            slot.className = "slot filled"; slot.innerHTML = step + 1 + ". " + item.text;
+            step += 1; verdict.className = "verdict"; verdict.textContent = "";
             if (step === b.items.length) {
               verdict.className = "verdict ok";
               verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-              doneMark.textContent = "✓";
-              markDone(ctx.key);
+              doneMark.textContent = "✓"; markDone(ctx.key);
             }
           });
           chips.append(chip);
         });
       }
       build();
-      const resetBtn = el("button", { class: "ghost-btn", type: "button", text: "Спочатку ↺" });
+      const resetBtn = el("button", { class: "ghost-btn", type: "button", text: "Nochmal ↺" });
       resetBtn.addEventListener("click", () => { verdict.className = "verdict"; verdict.textContent = ""; build(); });
-      return card("order", b.title || "Постав по порядку", doneMark, [
+      return card("order", b.title || "Bring in die richtige Reihenfolge", doneMark, [
         el("div", { html: b.question }), slots, chips, el("div", { class: "toolbar" }, resetBtn), verdict,
       ]);
     },
 
-    /* Коротка письмова відповідь. */
+    /* Kurze Antwort schreiben. */
     input(b, ctx) {
       const verdict = el("div", { class: "verdict" });
       const doneMark = doneCorner(ctx);
       const field = el("input", { class: "answer-input", type: "text", placeholder: b.placeholder || "Antwort", autocomplete: "off" });
       let tries = 0;
-      const checkBtn = el("button", { class: "btn", type: "button", text: "Перевірити ✓" });
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
       checkBtn.addEventListener("click", () => {
         const mine = field.value.trim();
-        if (!mine) { verdict.className = "verdict no"; verdict.textContent = "Впиши відповідь."; return; }
+        if (!mine) { verdict.className = "verdict no"; verdict.textContent = "Schreib eine Antwort."; return; }
         if (matches(mine, b.accept)) {
           verdict.className = "verdict ok";
           verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-          doneMark.textContent = "✓";
-          markDone(ctx.key);
+          doneMark.textContent = "✓"; markDone(ctx.key);
         } else {
           tries += 1;
           verdict.className = "verdict no";
-          verdict.textContent = tries === 1 ? "Ще ні. Спробуй знову." : "Не те. Підказка: " + (b.hint || "перечитай розділ.");
+          verdict.textContent = tries === 1 ? "Noch nicht. Versuch es nochmal!" : "Nicht ganz. Tipp: " + (b.hint || "Lies das Kapitel nochmal.");
         }
       });
       field.addEventListener("keydown", (e) => { if (e.key === "Enter") checkBtn.click(); });
-      return card("input", b.title || "Впиши відповідь", doneMark, [
+      return card("input", b.title || "Schreib die Antwort", doneMark, [
         el("div", { html: b.question }), field, el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
     },
 
-    /* Слово-їжак: центр + гілки, у кожну впиши слово по темі. Підказки: іконка+переклад, тоді літери. */
+    /* Falsches Wort durchstreichen und richtig schreiben (wie im Leseheft). */
+    correct(b, ctx) {
+      const verdict = el("div", { class: "verdict" });
+      const doneMark = doneCorner(ctx);
+      const list = el("div", { class: "correct-list" });
+      let n = 0;
+      const rows = [];
+
+      if (b.example) {
+        n += 1;
+        const sentence = el("span", { class: "correct-sentence" });
+        b.example.text.split(" ").forEach((tok, i, arr) => {
+          const isWrong = tok.replace(/[.,!?;:]+$/, "") === b.example.wrong;
+          sentence.append(el("span", { class: "word" + (isWrong ? " struck" : ""), text: tok }));
+          if (i < arr.length - 1) sentence.append(document.createTextNode(" "));
+        });
+        sentence.append(el("b", { class: "correct-fix", text: " " + b.example.right }));
+        list.append(el("div", { class: "correct-row done example" },
+          el("span", { class: "correct-num", text: n + "." }),
+          el("div", { class: "correct-body" }, sentence)));
+      }
+
+      b.sentences.forEach((s) => {
+        n += 1;
+        const struck = new Set();
+        const cores = [];
+        const sentence = el("span", { class: "correct-sentence" });
+        const parts = s.text.split(" ");
+        parts.forEach((tok, i) => {
+          const m = tok.match(/^(.*?)([.,!?;:]*)$/);
+          const core = m[1], punct = m[2];
+          cores[i] = core;
+          const w = el("span", { class: "word", text: core });
+          w.addEventListener("click", () => {
+            if (w.classList.contains("locked")) return;
+            if (struck.has(i)) { struck.delete(i); w.classList.remove("struck"); }
+            else { struck.add(i); w.classList.add("struck"); }
+          });
+          sentence.append(w);
+          if (punct) sentence.append(document.createTextNode(punct));
+          if (i < parts.length - 1) sentence.append(document.createTextNode(" "));
+        });
+        const input = el("input", { class: "answer-input correct-input", type: "text", placeholder: "richtig?", autocomplete: "off" });
+        const row = el("div", { class: "correct-row" },
+          el("span", { class: "correct-num", text: n + "." }),
+          el("div", { class: "correct-body" }, sentence, el("span", { class: "arrow", text: "→" }), input));
+        list.append(row);
+        rows.push({ s, struck, cores, input, row, sentence });
+      });
+
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
+      checkBtn.addEventListener("click", () => {
+        let ok = true;
+        rows.forEach((r) => {
+          r.row.classList.remove("right", "wrong");
+          r.input.classList.remove("right", "wrong");
+          const struckText = [...r.struck].sort((a, b) => a - b).map((i) => r.cores[i]).join(" ");
+          const wordOk = struckText && matches(struckText, [r.s.wrong]);
+          const fixOk = matches(r.input.value, r.s.right);
+          if (wordOk && fixOk) {
+            r.row.classList.add("right"); r.input.classList.add("right");
+            r.sentence.querySelectorAll(".word").forEach((w) => w.classList.add("locked"));
+          } else {
+            r.row.classList.add("wrong"); ok = false;
+            if (!fixOk) r.input.classList.add("wrong");
+          }
+        });
+        if (ok) {
+          verdict.className = "verdict ok";
+          verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else {
+          verdict.className = "verdict no";
+          verdict.textContent = "Noch nicht. Streich das falsche Wort durch (anklicken) und schreib rechts das richtige.";
+        }
+      });
+
+      return card("correct", b.title || "Schreib die Sätze richtig", doneMark, [
+        b.instruction ? el("p", { class: "block-hint", html: b.instruction }) : null,
+        el("p", { class: "block-hint", text: "Klick das falsche Wort an (es wird durchgestrichen) und schreib rechts das richtige." }),
+        list, el("div", { class: "toolbar" }, checkBtn), verdict,
+      ]);
+    },
+
+    /* Wortigel: Mitte + Äste, in jeden Ast ein Wort. Tipp: Erklärung, dann erste Buchstaben. */
     wortigel(b, ctx) {
       const doneMark = doneCorner(ctx);
       const found = new Set();
@@ -301,7 +335,7 @@ const COURSE = (function () {
       const center = el("div", { class: "web-center", text: b.center });
       const rays = el("div", { class: "web-rays" });
 
-      (b.given || []).forEach((w) => rays.append(el("div", { class: "ray solved given" }, el("span", { class: "ray-word", text: w }))));
+      (b.given || []).forEach((w) => rays.append(el("div", { class: "ray solved given" }, el("span", { class: "ray-icon", text: "✓" }), el("span", { class: "ray-word", text: w }))));
 
       b.targets.forEach((t) => {
         const ray = el("div", { class: "ray" });
@@ -312,22 +346,23 @@ const COURSE = (function () {
         let tier = 0;
         hintBtn.addEventListener("click", () => {
           tier += 1;
-          if (tier === 1) { icon.textContent = t.icon || "•"; hintText.textContent = t.uk || ""; }
-          else { const n = t.word.length; hintText.textContent = (t.uk ? t.uk + " · " : "") + t.word[0] + " " + "_ ".repeat(Math.max(0, n - 1)).trim() + " (" + n + ")"; hintBtn.disabled = true; }
+          if (tier === 1) { icon.textContent = t.icon || "•"; hintText.textContent = t.de || ""; }
+          else {
+            const n = t.word.length;
+            hintText.textContent = (t.de ? t.de + " · " : "") + t.word[0] + " " + "_ ".repeat(Math.max(0, n - 1)).trim() + " (" + n + ")";
+            hintBtn.disabled = true;
+          }
         });
         const solve = () => {
           ray.classList.add("solved");
           icon.textContent = t.icon || "✓";
-          field.value = t.word;
-          field.disabled = true;
-          hintBtn.disabled = true;
-          hintText.textContent = t.uk || "";
+          field.value = t.word; field.disabled = true; hintBtn.disabled = true;
+          hintText.textContent = t.de || "";
           found.add(t.word);
           if (found.size === b.targets.length) {
             verdict.className = "verdict ok";
             verdict.textContent = "Alle Wörter gefunden! " + randomOf(CHEERS);
-            doneMark.textContent = "✓";
-            markDone(ctx.key);
+            doneMark.textContent = "✓"; markDone(ctx.key);
           }
         };
         field.addEventListener("keydown", (e) => {
@@ -340,11 +375,11 @@ const COURSE = (function () {
       });
 
       web.append(center, rays);
-      const help = el("p", { class: "block-hint", html: b.html || "Впиши німецькі слова по темі «" + b.center + "». Enter — перевірити гілку. Застрягла — тисни 💡." });
-      return card("wortigel", b.title || "Слово-їжак", doneMark, [help, web, verdict]);
+      const help = el("p", { class: "block-hint", html: b.html || "Schreib deutsche Wörter zum Thema «" + b.center + "». Enter = prüfen. Stuck? 💡" });
+      return card("wortigel", b.title || "Wortigel", doneMark, [help, web, verdict]);
     },
 
-    /* Текст із пропусками: кожен пропуск — випадайка зі списку слів. */
+    /* Lückentext: jede Lücke ist ein Auswahlmenü mit den Wörtern. */
     cloze(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
@@ -361,7 +396,7 @@ const COURSE = (function () {
         }
       });
       const bankView = el("div", { class: "bank" }, ...b.bank.map((w) => el("span", { class: "bank-word", text: w })));
-      const checkBtn = el("button", { class: "btn", type: "button", text: "Перевірити ✓" });
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
       checkBtn.addEventListener("click", () => {
         let ok = true;
         selects.forEach(({ sel, answers }) => {
@@ -372,28 +407,23 @@ const COURSE = (function () {
         if (ok) {
           verdict.className = "verdict ok";
           verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-          doneMark.textContent = "✓";
-          markDone(ctx.key);
-        } else {
-          verdict.className = "verdict no";
-          verdict.textContent = "Ще не все. Червоні пропуски — виправ.";
-        }
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else { verdict.className = "verdict no"; verdict.textContent = "Noch nicht alles. Rot = falsch, korrigiere."; }
       });
-      return card("cloze", b.title || "Заповни пропуски", doneMark, [
+      return card("cloze", b.title || "Füll die Lücken", doneMark, [
         b.html ? el("p", { class: "block-hint", html: b.html }) : null,
-        el("p", { class: "bank-label", text: "Слова:" }), bankView, wrap,
+        el("p", { class: "bank-label", text: "Wörter:" }), bankView, wrap,
         el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
     },
 
-    /* Зʼєднай пари: клац ліворуч, тоді праворуч. */
+    /* Paare verbinden: links klicken, dann rechts. */
     match(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
       const left = el("div", { class: "match-col" });
       const right = el("div", { class: "match-col" });
-      let activeL = null;
-      let solved = 0;
+      let activeL = null, solved = 0;
       b.pairs.forEach((p, i) => {
         const lb = el("button", { class: "match-item", type: "button", html: p.l, "data-i": String(i) });
         lb.addEventListener("click", () => {
@@ -408,30 +438,27 @@ const COURSE = (function () {
         rb.addEventListener("click", () => {
           if (rb.classList.contains("locked") || !activeL) return;
           if (activeL.dataset.i === rb.dataset.i) {
-            activeL.classList.add("locked"); activeL.classList.remove("active");
-            rb.classList.add("locked");
-            solved += 1;
-            activeL = null;
+            activeL.classList.add("locked"); activeL.classList.remove("active"); rb.classList.add("locked");
+            solved += 1; activeL = null;
             if (solved === b.pairs.length) {
               verdict.className = "verdict ok";
               verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-              doneMark.textContent = "✓";
-              markDone(ctx.key);
+              doneMark.textContent = "✓"; markDone(ctx.key);
             }
           } else {
-            rb.classList.add("wrong"); const a = activeL; a.classList.add("wrong");
+            const a = activeL; rb.classList.add("wrong"); a.classList.add("wrong");
             setTimeout(() => { rb.classList.remove("wrong"); a.classList.remove("wrong"); }, 500);
           }
         });
         right.append(rb);
       });
-      return card("match", b.title || "Зʼєднай пари", doneMark, [
+      return card("match", b.title || "Verbinde", doneMark, [
         b.html ? el("p", { class: "block-hint", html: b.html }) : null,
         el("div", { class: "match-grid" }, left, right), verdict,
       ]);
     },
 
-    /* Richtig / falsch: рядки, у кожному дві кнопки. */
+    /* Richtig / falsch pro Zeile. */
     truefalse(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
@@ -450,15 +477,14 @@ const COURSE = (function () {
         f.addEventListener("click", () => pick(false));
         rows.append(el("div", { class: "tf-row" }, el("span", { class: "tf-text", html: row.text }), el("span", { class: "tf-choice" }, r, f)));
       });
-      const checkBtn = el("button", { class: "btn", type: "button", text: "Перевірити ✓" });
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
       checkBtn.addEventListener("click", () => {
         let ok = true;
         [...rows.children].forEach((rowEl, i) => {
           const [r, f] = rowEl.querySelectorAll(".tf-btn");
           r.classList.remove("right", "wrong"); f.classList.remove("right", "wrong");
           if (state[i] === null) { ok = false; return; }
-          const correct = b.rows[i].answer;
-          const chosen = state[i] === correct;
+          const chosen = state[i] === b.rows[i].answer;
           (state[i] ? r : f).classList.add(chosen ? "right" : "wrong");
           if (!chosen) ok = false;
         });
@@ -466,12 +492,8 @@ const COURSE = (function () {
           verdict.className = "verdict ok";
           verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
           [...rows.querySelectorAll(".tf-btn")].forEach((x) => x.classList.add("locked"));
-          doneMark.textContent = "✓";
-          markDone(ctx.key);
-        } else {
-          verdict.className = "verdict no";
-          verdict.textContent = "Ще ні. Познач усі рядки й перевір червоні.";
-        }
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else { verdict.className = "verdict no"; verdict.textContent = "Noch nicht. Markiere alle Zeilen, rot ist falsch."; }
       });
       return card("truefalse", b.title || "Richtig oder falsch?", doneMark, [
         b.html ? el("p", { class: "block-hint", html: b.html }) : null,
@@ -479,7 +501,7 @@ const COURSE = (function () {
       ]);
     },
 
-    /* Хто це каже: кожна репліка → випадайка з іменами. */
+    /* Wer sagt das: jede Zeile → Auswahlmenü mit Namen. */
     whosaid(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
@@ -491,7 +513,7 @@ const COURSE = (function () {
         selects.push({ sel, who: row.who });
         rows.append(el("div", { class: "tf-row" }, el("span", { class: "tf-text", html: row.text }), sel));
       });
-      const checkBtn = el("button", { class: "btn", type: "button", text: "Перевірити ✓" });
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
       checkBtn.addEventListener("click", () => {
         let ok = true;
         selects.forEach(({ sel, who }) => {
@@ -502,20 +524,16 @@ const COURSE = (function () {
         if (ok) {
           verdict.className = "verdict ok";
           verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-          doneMark.textContent = "✓";
-          markDone(ctx.key);
-        } else {
-          verdict.className = "verdict no";
-          verdict.textContent = "Ще ні. Виправ червоні рядки.";
-        }
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else { verdict.className = "verdict no"; verdict.textContent = "Noch nicht. Rot ist falsch."; }
       });
-      return card("whosaid", b.title || "Хто це каже?", doneMark, [
+      return card("whosaid", b.title || "Wer sagt das?", doneMark, [
         b.html ? el("p", { class: "block-hint", html: b.html }) : null,
         rows, el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
     },
 
-    /* Збери слово з переплутаних літер. */
+    /* Wortsalat: Buchstaben → Wort. */
     anagram(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
@@ -529,7 +547,7 @@ const COURSE = (function () {
           el("span", { class: "anagram-sentence", html: it.sentence ? it.sentence.replace("___", "<b>___</b>") : "" }),
           field));
       });
-      const checkBtn = el("button", { class: "btn", type: "button", text: "Перевірити ✓" });
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
       checkBtn.addEventListener("click", () => {
         let ok = true;
         fields.forEach(({ field, answer }) => {
@@ -540,46 +558,38 @@ const COURSE = (function () {
         if (ok) {
           verdict.className = "verdict ok";
           verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-          doneMark.textContent = "✓";
-          markDone(ctx.key);
-        } else {
-          verdict.className = "verdict no";
-          verdict.textContent = "Ще не всі. Переплутані літери дають слово — переклад у реченні.";
-        }
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else { verdict.className = "verdict no"; verdict.textContent = "Noch nicht alle. Die Buchstaben ergeben ein Wort."; }
       });
-      return card("anagram", b.title || "Збери слово", doneMark, [
+      return card("anagram", b.title || "Wortsalat", doneMark, [
         b.html ? el("p", { class: "block-hint", html: b.html }) : null,
         list, el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
     },
 
-    /* Творче завдання: пишеш сама, тоді звіряєшся зі взірцем і тиснеш «готово». */
+    /* Schreib selbst: eigener Text, dann mit dem Lösungsvorschlag vergleichen. */
     open(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
       const area = el("textarea", { class: "open-area", rows: String(b.rows || 4), placeholder: b.placeholder || "Schreib hier…" });
-      const model = el("details", { class: "model" }, el("summary", { text: "Взірець відповіді (Lösungsvorschlag)" }), el("div", { html: b.model || "" }));
-      const doneBtn = el("button", { class: "btn", type: "button", text: "Готово ✓" });
+      const model = el("details", { class: "model" }, el("summary", { text: "Lösungsvorschlag" }), el("div", { html: b.model || "" }));
+      const doneBtn = el("button", { class: "btn", type: "button", text: "Fertig ✓" });
       doneBtn.addEventListener("click", () => {
         doneMark.textContent = "✓";
         verdict.className = "verdict ok";
-        verdict.textContent = "Super! Звірилась зі взірцем — і далі.";
+        verdict.textContent = "Super! Vergleich mit dem Lösungsvorschlag.";
         markDone(ctx.key);
       });
-      return card("open", b.title || "Напиши сама", doneMark, [
-        el("div", { html: b.question }), area, model,
-        el("div", { class: "toolbar" }, doneBtn), verdict,
+      return card("open", b.title || "Schreib selbst", doneMark, [
+        el("div", { html: b.question }), area, model, el("div", { class: "toolbar" }, doneBtn), verdict,
       ]);
     },
   };
 
-  /* ---------- прогрес ---------- */
+  /* ---------- Fortschritt ---------- */
 
-  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "wortigel", "cloze", "match", "truefalse", "whosaid", "anagram", "open"]);
-
-  function blockKey(chapter, block, index) {
-    return chapter.id + ":" + (block.id || block.type + index);
-  }
+  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "correct", "wortigel", "cloze", "match", "truefalse", "whosaid", "anagram", "open"]);
+  const blockKey = (chapter, block, index) => chapter.id + ":" + (block.id || block.type + index);
 
   function chapterStats(chapter) {
     let done = 0, total = 0;
@@ -590,7 +600,6 @@ const COURSE = (function () {
     });
     return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
   }
-
   function overallStats() {
     let done = 0, total = 0;
     chapters.forEach((c) => { const s = chapterStats(c); done += s.done; total += s.total; });
@@ -598,9 +607,9 @@ const COURSE = (function () {
   }
 
   const progressWatchers = [];
-  function refreshProgress() { progressWatchers.forEach((fn) => fn()); }
+  const refreshProgress = () => progressWatchers.forEach((fn) => fn());
 
-  /* ---------- сторінки ---------- */
+  /* ---------- Seiten ---------- */
 
   function renderIndex(app) {
     const overall = overallStats();
@@ -609,10 +618,10 @@ const COURSE = (function () {
       el("div", { class: "kicker", text: "Beste Freunde A1 · Leseheft" }),
       el("h1", { text: "Geheimnis im Hotel" }),
       el("p", { class: "lead", html:
-        "Детектив у готелі «Sommer». Читаєш розділ у книжці — тоді розгадуєш загадку тут: " +
-        "вправи клікаються, перевірка сама, писати від руки не треба. Прогрес запамʼятовується." }),
+        "Lies ein Kapitel in deinem Leseheft. Dann mach hier die Übungen dazu — " +
+        "alles zum Klicken, mit sofortiger Kontrolle. Dein Fortschritt wird gespeichert." }),
       el("div", { class: "overall" },
-        el("span", { class: "bar-label", text: "Зроблено вправ: " + overall.done + " з " + overall.total }),
+        el("span", { class: "bar-label", text: "Aufgaben: " + overall.done + " von " + overall.total }),
         bar(overall.pct)));
 
     const cards = el("div", { class: "cards" });
@@ -622,13 +631,13 @@ const COURSE = (function () {
         el("div", { class: "num", text: "Kapitel " + c.num }),
         el("div", { class: "title", text: c.title }),
         el("div", { class: "sub", text: c.subtitle || "" }),
-        el("div", { class: "stat", text: "Вправ: " + s.done + " / " + s.total }),
+        el("div", { class: "stat", text: "Aufgaben: " + s.done + " / " + s.total }),
         bar(s.pct)));
     });
 
-    const resetBtn = el("button", { class: "ghost-btn", type: "button", text: "Скинути весь прогрес" });
+    const resetBtn = el("button", { class: "ghost-btn", type: "button", text: "Alles zurücksetzen" });
     resetBtn.addEventListener("click", () => {
-      if (!confirm("Стерти позначки про виконані вправи?")) return;
+      if (!confirm("Alle Häkchen wirklich löschen?")) return;
       store = { done: {} }; save(); render();
     });
 
@@ -641,18 +650,15 @@ const COURSE = (function () {
       el("h1", { text: chapter.title }),
       chapter.subtitle ? el("p", { class: "lead", text: chapter.subtitle }) : null);
 
-    if (chapter.read) {
-      app.append(el("div", { class: "read-note", html: "📖 " + chapter.read }));
-    }
+    if (chapter.read) app.append(el("div", { class: "read-note", html: "📖 " + chapter.read }));
 
     const progressLine = el("div", { class: "score" });
     const drawScore = () => {
       const s = chapterStats(chapter);
       progressLine.textContent = "";
-      progressLine.append(el("span", { class: "bar-label", text: "Вправ зроблено: " + s.done + " з " + s.total }), bar(s.pct));
+      progressLine.append(el("span", { class: "bar-label", text: "Aufgaben: " + s.done + " von " + s.total }), bar(s.pct));
     };
-    drawScore();
-    progressWatchers.push(drawScore);
+    drawScore(); progressWatchers.push(drawScore);
     app.append(progressLine);
 
     chapter.blocks.forEach((block, index) => {
@@ -663,8 +669,8 @@ const COURSE = (function () {
     const pos = chapters.indexOf(chapter);
     const prev = chapters[pos - 1], next = chapters[pos + 1];
     app.append(el("div", { class: "navrow" },
-      prev ? el("a", { class: "ghost-btn", href: "#/k/" + prev.id, text: "← Kapitel " + prev.num }) : el("a", { class: "ghost-btn", href: "#/", text: "← На головну" }),
-      next ? el("a", { class: "ghost-btn", href: "#/k/" + next.id, text: "Kapitel " + next.num + " →" }) : el("a", { class: "ghost-btn", href: "#/", text: "На головну →" })));
+      prev ? el("a", { class: "ghost-btn", href: "#/k/" + prev.id, text: "← Kapitel " + prev.num }) : el("a", { class: "ghost-btn", href: "#/", text: "← Start" }),
+      next ? el("a", { class: "ghost-btn", href: "#/k/" + next.id, text: "Kapitel " + next.num + " →" }) : el("a", { class: "ghost-btn", href: "#/", text: "Start →" })));
   }
 
   function updateMini() {

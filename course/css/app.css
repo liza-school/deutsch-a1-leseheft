@@ -236,6 +236,25 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .shake { animation: shake .4s; }
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
 
+/* ---------- correct (закресли й виправ) ---------- */
+
+.correct-list { display: grid; gap: 12px; margin: 10px 0; }
+.correct-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.correct-row.right { border-color: var(--green); background: var(--green-soft); }
+.correct-row.wrong { border-color: var(--red); background: var(--red-soft); }
+.correct-row.done { border-color: var(--green); background: var(--green-soft); }
+.correct-num { font-weight: 700; color: var(--ink-soft); flex: none; line-height: 2; }
+.correct-body { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; }
+.correct-sentence { line-height: 2; }
+.correct-sentence .word { cursor: pointer; padding: 1px 2px; border-radius: 4px; }
+.correct-sentence .word:hover { background: var(--gold-soft); }
+.correct-sentence .word.struck { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; color: var(--red); }
+.correct-sentence .word.locked { cursor: default; }
+.correct-sentence .word.locked:hover { background: none; }
+.correct-fix { color: var(--blue); font-style: italic; }
+.correct-row .arrow { color: var(--ink-soft); flex: none; }
+.correct-input { min-width: 120px; flex: 0 1 180px; }
+
 /* ---------- cloze ---------- */
 
 .bank-label { font-weight: 700; margin: 4px 0; }

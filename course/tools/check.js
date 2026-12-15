@@ -99,28 +99,31 @@ function connect(url) {
     expect("розділ " + href + ": блоки є", nBlocks >= 1, nBlocks + " блоків");
   }
 
-  // Авто-перевірка: input (k1-2-1 → Wien).
-  await go("#/k/k1");
+  // Авто-перевірка: input (k2 Frage 1 → Eiscafé).
+  await go("#/k/k2");
   const inputOk = await evalJs(`(() => {
-    const card = [...document.querySelectorAll('.block.input')].find(c => /Satz 1/.test(c.textContent));
+    const card = [...document.querySelectorAll('.block.input')].find(c => /Frage 1/.test(c.textContent));
     if (!card) return 'нема картки';
-    const f = card.querySelector('input'); f.value = 'Wien';
+    card.querySelector('input').value = 'Eiscafé';
     card.querySelector('.btn').click();
     return card.querySelector('.verdict').classList.contains('ok') && card.querySelector('.done-mark').textContent === '✓';
   })()`);
   expect("input зараховується", inputOk === true, String(inputOk));
 
-  // Авто-перевірка: wortigel (вписати всі слова через властивості цілей неможливо ззовні —
-  // перевіряємо, що одна правильна гілка зараховує й лічильник росте).
-  const igelOk = await evalJs(`(() => {
-    const card = document.querySelector('.block.wortigel');
-    if (!card) return 'нема';
-    const ray = card.querySelector('.ray:not(.given)');
-    const inp = ray.querySelector('.ray-input');
-    // слово беремо з другої підказки (перша літера + довжина не дає слова), тож беремо з DOM placeholder неможливо.
-    return 'skip';
+  // Авто-перевірка: correct-блок (закреслити Clarissa, вписати Kati → рядок стає right).
+  await go("#/k/k1");
+  const correctOk = await evalJs(`(() => {
+    const card = document.querySelector('.block.correct');
+    if (!card) return 'нема блоку';
+    const row = card.querySelectorAll('.correct-row:not(.example)')[0];
+    const word = [...row.querySelectorAll('.word')].find(w => w.textContent === 'Clarissa');
+    if (!word) return 'нема слова';
+    word.click();
+    row.querySelector('.correct-input').value = 'Kati';
+    card.querySelector('.btn').click();
+    return row.classList.contains('right');
   })()`);
-  expect("wortigel рендериться", igelOk !== "нема", String(igelOk));
+  expect("correct: закреслення+виправлення", correctOk === true, String(correctOk));
 
   await sleep(200);
   const newErrors = consoleErrors.slice(errBefore);
