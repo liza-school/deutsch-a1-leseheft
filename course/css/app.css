@@ -319,6 +319,14 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .tf-btn.wrong { border-color: var(--red); background: var(--red-soft); }
 .tf-btn.locked { cursor: default; }
 
+/* ---------- choose (a oder b) ---------- */
+
+.choose-rows { display: grid; gap: 10px; }
+.choose-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.choose-row .tf-text { flex: 1; min-width: 160px; }
+.choose-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+.choose-opts .tf-btn.locked { opacity: .7; }
+
 /* ---------- anagram ---------- */
 
 .anagram-list { display: grid; gap: 10px; }

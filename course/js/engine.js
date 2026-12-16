@@ -127,7 +127,7 @@ const COURSE = (function () {
     terms: "Wörter", quiz: "Wähle", multi: "Mehrere", order: "Reihenfolge",
     input: "Schreib", correct: "Korrigiere", wortigel: "Wortigel", cloze: "Lücken",
     match: "Verbinde", truefalse: "richtig / falsch", whosaid: "Wer sagt das?",
-    anagram: "Wortsalat", open: "Schreib selbst",
+    anagram: "Wortsalat", choose: "a oder b", open: "Schreib selbst",
   };
 
   function card(kind, title, corner, bodyKids) {
@@ -548,6 +548,41 @@ const COURSE = (function () {
       ]);
     },
 
+    /* a oder b: pro Zeile zwei (oder mehr) Varianten, die richtige anklicken. */
+    choose(b, ctx) {
+      const doneMark = doneCorner(ctx);
+      const verdict = el("div", { class: "verdict" });
+      const rows = el("div", { class: "choose-rows" });
+      let solved = 0;
+      b.rows.forEach((row) => {
+        const opts = el("div", { class: "choose-opts" });
+        let done = false;
+        row.options.forEach((opt, i) => {
+          const btn = el("button", { class: "tf-btn", type: "button", html: opt });
+          btn.addEventListener("click", () => {
+            if (done) return;
+            if (i === row.answer) {
+              btn.classList.add("right"); done = true; solved += 1;
+              [...opts.children].forEach((c) => { c.disabled = true; c.classList.add("locked"); });
+              if (solved === b.rows.length) {
+                verdict.className = "verdict ok";
+                verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
+                doneMark.textContent = "✓"; markDone(ctx.key);
+              }
+            } else {
+              btn.classList.add("wrong");
+              setTimeout(() => btn.classList.remove("wrong"), 600);
+            }
+          });
+          opts.append(btn);
+        });
+        rows.append(el("div", { class: "choose-row" }, el("span", { class: "tf-text", html: row.text }), opts));
+      });
+      return card("choose", b.title || "Wähle: a oder b", doneMark, [
+        b.html ? el("p", { class: "block-hint", html: b.html }) : null, rows, verdict,
+      ]);
+    },
+
     /* Wer sagt das: jede Zeile → Auswahlmenü mit Namen. */
     whosaid(b, ctx) {
       const doneMark = doneCorner(ctx);
@@ -635,7 +670,7 @@ const COURSE = (function () {
 
   /* ---------- Fortschritt ---------- */
 
-  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "correct", "wortigel", "cloze", "match", "truefalse", "whosaid", "anagram", "open"]);
+  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "correct", "wortigel", "cloze", "match", "truefalse", "whosaid", "anagram", "choose", "open"]);
   const blockKey = (chapter, block, index) => chapter.id + ":" + (block.id || block.type + index);
 
   function chapterStats(chapter) {

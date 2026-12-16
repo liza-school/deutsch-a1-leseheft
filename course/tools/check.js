@@ -137,6 +137,17 @@ function connect(url) {
   expect("ховер-переклад: є глоси", gi.n > 0, gi.n + " слів, напр. «" + gi.sample + "»");
   expect("ховер-переклад: не чіпає поля", gi.inBad === false, "");
 
+  // Авто-перевірка: choose (k6 Üb.14, перший рядок, правильний індекс 0).
+  await go("#/k/k6");
+  const chooseOk = await evalJs(`(() => {
+    const card = document.querySelector('.block.choose');
+    if (!card) return 'нема блоку';
+    const btns = card.querySelector('.choose-row').querySelectorAll('.tf-btn');
+    btns[0].click();
+    return btns[0].classList.contains('right');
+  })()`);
+  expect("choose: вибір варіанта", chooseOk === true, String(chooseOk));
+
   await sleep(200);
   const newErrors = consoleErrors.slice(errBefore);
   expect("консоль чиста", newErrors.length === 0, newErrors.join(" | "));

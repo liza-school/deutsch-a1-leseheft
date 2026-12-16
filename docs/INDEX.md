@@ -1,28 +1,32 @@
 # Що зроблено, що далі
 
 Курс: інтерактивні вправи за **Beste Freunde A1 Leseheft «Geheimnis im Hotel»** (Hueber, Urs Luger).
-11 розділів, вправи 1–27. Інтерфейс українською, матеріал німецькою.
+11 розділів, вправи 1–27. Матеріал німецькою; український переклад спливає на наведення (hover).
 
-## Розділи
+## Розділи — усі готові ✅
 
-| Kapitel | Назва | Вправи книги | Статус |
-|---------|-------|--------------|--------|
-| 1 | Laura kommt | 1 (Wortigel), 2 (виправ слово) | ✅ готово |
-| 2 | Im Eiscafé | 3 (факти), 4 (питання) | ✅ готово |
-| 3 | Freitagmorgen im Hotel | 5 (Wortsuche+Lücken), 6 (зʼєднай), 7 (який текст правильний) | ⬜ |
-| 4 | Die Goldmünzen | 8 (Reihenfolge), 9 (дискусія) | ⬜ |
-| 5 | Clarissa | 10 (Nomen), 11 (кілька правильних), 12 (зʼєднай) | ⬜ |
-| 6 | Moritz spielt Gitarre | 13 (Verben), 14 (a/b) | ⬜ |
-| 7 | Zweimal 25000 Euro | 15 (прогноз), 16 (Lücken), 17 (хто каже) | ⬜ |
-| 8 | Die Ausstellung | 18 (зʼєднай), 19 (Kati) | ⬜ |
-| 9 | Kati | 20 (діалог), 21 (richtig/falsch), 22 (анаграми) | ⬜ |
-| 10 | Opa Breuer und der Safe | 23 (a/b), 24 (хто каже) | ⬜ |
-| 11 | Die E-Mail | 25 (прогноз), 26 (streiche durch), 27 (рольова) | ⬜ |
+| Kapitel | Назва | Вправи | Тип |
+|---------|-------|--------|-----|
+| 1 | Laura kommt | 1, 2 | Wortigel, correct |
+| 2 | Im Eiscafé | 3, 4 | input |
+| 3 | Freitagmorgen im Hotel | 5, 6, 7 | cloze, match, quiz |
+| 4 | Die Goldmünzen | 8, 9 | order (Lösungswort ZEITUNG), open |
+| 5 | Clarissa | 10, 11, 12 | cloze, multi, match |
+| 6 | Moritz spielt Gitarre | 13, 14 | input, choose |
+| 7 | Zweimal 25 000 Euro | 15, 16, 17 | open, cloze, whosaid |
+| 8 | Die Ausstellung | 18, 19 | match, input |
+| 9 | Kati | 20, 21, 22 | open, truefalse, anagram |
+| 10 | Opa Breuer und der Safe | 23, 24 | choose, whosaid |
+| 11 | Die E-Mail | 25, 26, 27 | open, choose, open |
 
 ## Типи блоків (рушій)
 
-`wortigel` · `cloze` · `match` · `truefalse` · `whosaid` · `anagram` · `quiz` · `multi` · `order` · `input` · `open`
+`correct` (закресли слово + впиши правильне) · `wortigel` · `cloze` · `match` · `truefalse` ·
+`whosaid` · `anagram` · `choose` (a/b) · `quiz` · `multi` · `order` · `input` · `open`
 плюс текст: `text` · `story` · `idea` · `summary` · `terms` · `image` · `fold`.
+
+Ховер-переклад: `js/glossary.js` (німецьке слово → укр.), `glossify()` у рушії підкреслює відомі
+слова пунктиром, переклад спливає при наведенні.
 
 ## Перевірка
 
@@ -31,8 +35,10 @@ cd course
 node tools/check.js
 ```
 
-## Далі
+Chrome CDP: рендер усіх розділів, авто-перевірка (input, correct, choose), ховер-глоси, чиста консоль.
 
-* Розділи 3–11 (вправи 5–27).
-* `streiche durch` (вправа 26) — можна зробити як `quiz` «що зайве» по кожному рядку.
-* Wortsuche (вправа 5) — наразі можна дати як `cloze`; окремий блок пошуку слів — якщо захочеться.
+## Можливі доробки
+
+* Wortsuche (вправа 5) зараз подана як `cloze`; за бажання — окремий блок пошуку слів у сітці літер.
+* Доповнювати `glossary.js` новими словами, якщо Ліза щось не розуміє.
+* Відкриті вправи (9, 15, 20, 25, 27) — самоперевірка зі взірцем; за бажання додати більше опор.
