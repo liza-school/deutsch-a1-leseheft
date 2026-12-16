@@ -75,6 +75,53 @@ const COURSE = (function () {
     return copy;
   }
 
+  /* Український переклад спливає лише під час наведення (hover) — курс лишається німецьким.
+     Слова зі словника js/glossary.js підкреслюються пунктиром; переклад у data-uk. */
+  const GLOSS = (typeof window !== "undefined" && window.GLOSS) ? window.GLOSS : {};
+  const glossLookup = (word) => {
+    const k = word.toLowerCase();
+    return GLOSS[k] || GLOSS[k.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")] || null;
+  };
+  const GLOSS_SKIP_TAG = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "OPTION", "SCRIPT", "STYLE"]);
+  const GLOSS_SKIP_CLASS = new Set(["gloss", "tag", "letter", "scramble", "done-mark", "bar"]);
+  function glossify(root) {
+    if (!root || !Object.keys(GLOSS).length) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !/[A-Za-zÄÖÜäöüß]/.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+        for (let p = node.parentElement; p && p !== root.parentElement; p = p.parentElement) {
+          if (GLOSS_SKIP_TAG.has(p.tagName)) return NodeFilter.FILTER_REJECT;
+          for (const cls of GLOSS_SKIP_CLASS) if (p.classList.contains(cls)) return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const re = /[A-Za-zÄÖÜäöüß]+/g;
+    nodes.forEach((node) => {
+      const text = node.nodeValue;
+      let last = 0, m, frag = null;
+      re.lastIndex = 0;
+      while ((m = re.exec(text))) {
+        const uk = glossLookup(m[0]);
+        if (!uk) continue;
+        if (!frag) frag = document.createDocumentFragment();
+        if (m.index > last) frag.append(document.createTextNode(text.slice(last, m.index)));
+        const span = document.createElement("span");
+        span.className = "gloss";
+        span.setAttribute("data-uk", uk);
+        span.textContent = m[0];
+        frag.append(span);
+        last = m.index + m[0].length;
+      }
+      if (frag) {
+        if (last < text.length) frag.append(document.createTextNode(text.slice(last)));
+        node.parentNode.replaceChild(frag, node);
+      }
+    });
+  }
+
   const TAGS = {
     text: "Text", story: "Geschichte", idea: "Regel", summary: "Das Wichtigste",
     terms: "Wörter", quiz: "Wähle", multi: "Mehrere", order: "Reihenfolge",
@@ -689,6 +736,7 @@ const COURSE = (function () {
     const chapter = match ? chapters.find((c) => c.id === match[1]) : null;
     if (chapter) renderChapter(app, chapter);
     else renderIndex(app);
+    glossify(app);
     window.scrollTo(0, 0);
     updateMini();
   }

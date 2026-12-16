@@ -236,6 +236,36 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .shake { animation: shake .4s; }
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
 
+/* ---------- переклад на ховер ---------- */
+
+.gloss {
+  border-bottom: 1px dotted var(--blue);
+  cursor: help;
+  position: relative;
+}
+.gloss:hover, .gloss:focus { background: var(--blue-soft); }
+.gloss:hover::after, .gloss.gloss-open::after {
+  content: attr(data-uk);
+  position: absolute;
+  left: 50%; bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  background: var(--ink); color: var(--bg);
+  padding: 4px 10px; border-radius: 8px;
+  font-size: .82rem; font-weight: 500; line-height: 1.3;
+  white-space: nowrap; max-width: 260px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  z-index: 30; pointer-events: none;
+}
+.gloss:hover::before, .gloss.gloss-open::before {
+  content: ""; position: absolute; left: 50%; bottom: 100%;
+  transform: translateX(-50%); margin-bottom: 1px;
+  border: 5px solid transparent; border-top-color: var(--ink);
+  z-index: 30; pointer-events: none;
+}
+/* Закреслене неправильне слово переважає підкреслення глоса. */
+.word.struck .gloss, .word.struck.gloss { border-bottom: none; }
+
 /* ---------- correct (закресли й виправ) ---------- */
 
 .correct-list { display: grid; gap: 12px; margin: 10px 0; }

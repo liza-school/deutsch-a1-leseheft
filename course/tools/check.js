@@ -125,6 +125,18 @@ function connect(url) {
   })()`);
   expect("correct: закреслення+виправлення", correctOk === true, String(correctOk));
 
+  // Ховер-переклад: слова зі словника підкреслені, є data-uk.
+  const glossInfo = await evalJs(`(() => {
+    const g = document.querySelectorAll('#app .gloss');
+    const sample = g[0] ? g[0].getAttribute('data-uk') : '';
+    // переконаймося, що не глосимо всередині кнопок/інпутів
+    const inBad = [...g].some(x => x.closest('button,input,select,textarea'));
+    return JSON.stringify({ n: g.length, sample, inBad });
+  })()`);
+  const gi = JSON.parse(glossInfo);
+  expect("ховер-переклад: є глоси", gi.n > 0, gi.n + " слів, напр. «" + gi.sample + "»");
+  expect("ховер-переклад: не чіпає поля", gi.inBad === false, "");
+
   await sleep(200);
   const newErrors = consoleErrors.slice(errBefore);
   expect("консоль чиста", newErrors.length === 0, newErrors.join(" | "));
