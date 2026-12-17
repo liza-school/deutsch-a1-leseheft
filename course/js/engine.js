@@ -75,6 +75,35 @@ const COURSE = (function () {
     return copy;
   }
 
+  /* ---------- Umlaut-Tastenleiste ---------- */
+  /* Kein deutsches Tastatur-Layout nötig: unter dem Feld, in dem du gerade
+     schreibst, erscheinen Tasten für ä ö ü ß und die Großbuchstaben. */
+  const UMLAUT_KEYS = ["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"];
+  function insertAtCursor(field, ch) {
+    const start = field.selectionStart == null ? field.value.length : field.selectionStart;
+    const end = field.selectionEnd == null ? field.value.length : field.selectionEnd;
+    field.value = field.value.slice(0, start) + ch + field.value.slice(end);
+    const pos = start + ch.length;
+    try { field.setSelectionRange(pos, pos); } catch (e) { /* type ohne Selection */ }
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function attachUmlautKeys(root) {
+    root.querySelectorAll('input[type="text"], textarea').forEach((field) => {
+      if (field.dataset.umlaut) return;
+      field.dataset.umlaut = "1";
+      const keys = UMLAUT_KEYS.map((ch) => {
+        const key = el("button", { class: "umlaut-key", type: "button", tabindex: "-1", text: ch });
+        key.addEventListener("mousedown", (e) => e.preventDefault()); // Fokus im Feld halten
+        key.addEventListener("click", () => insertAtCursor(field, ch));
+        return key;
+      });
+      const barEl = el("div", { class: "umlaut-bar" }, keys);
+      field.after(barEl);
+      field.addEventListener("focus", () => barEl.classList.add("show"));
+      field.addEventListener("blur", () => barEl.classList.remove("show"));
+    });
+  }
+
   /* Український переклад спливає лише під час наведення (hover) — курс лишається німецьким.
      Слова зі словника js/glossary.js підкреслюються пунктиром; переклад у data-uk. */
   const GLOSS = (typeof window !== "undefined" && window.GLOSS) ? window.GLOSS : {};
@@ -772,6 +801,7 @@ const COURSE = (function () {
     if (chapter) renderChapter(app, chapter);
     else renderIndex(app);
     glossify(app);
+    attachUmlautKeys(app);
     window.scrollTo(0, 0);
     updateMini();
   }

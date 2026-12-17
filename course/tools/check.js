@@ -148,6 +148,27 @@ function connect(url) {
   })()`);
   expect("choose: вибір варіанта", chooseOk === true, String(chooseOk));
 
+  // Umlaut-Tastenleiste: beim Fokus sichtbar, Taste fügt den Buchstaben am Cursor ein.
+  await go("#/k/k2");
+  const umlautOk = await evalJs(`(() => {
+    const f = document.querySelector('#app input[type="text"]');
+    if (!f) return 'нема поля';
+    const bar = f.nextElementSibling;
+    if (!bar || !bar.classList.contains('umlaut-bar')) return 'нема бару';
+    const hiddenAtStart = getComputedStyle(bar).display === 'none';
+    f.focus();
+    const shownOnFocus = bar.classList.contains('show') && getComputedStyle(bar).display !== 'none';
+    f.value = 'f'; f.setSelectionRange(1, 1);
+    const key = [...bar.querySelectorAll('.umlaut-key')].find(b => b.textContent === 'ü');
+    if (!key) return 'нема клавіші ü';
+    key.click();
+    return JSON.stringify({ hiddenAtStart, shownOnFocus, val: f.value });
+  })()`);
+  let uo = null; try { uo = JSON.parse(umlautOk); } catch (e) {}
+  expect("умлаут-бар: схований без фокусу", !!uo && uo.hiddenAtStart === true, String(umlautOk));
+  expect("умлаут-бар: показ при фокусі", !!uo && uo.shownOnFocus === true, String(umlautOk));
+  expect("умлаут-бар: вставка ü на курсорі", !!uo && uo.val === "fü", String(umlautOk));
+
   await sleep(200);
   const newErrors = consoleErrors.slice(errBefore);
   expect("консоль чиста", newErrors.length === 0, newErrors.join(" | "));
