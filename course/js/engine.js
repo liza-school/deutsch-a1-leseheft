@@ -107,9 +107,20 @@ const COURSE = (function () {
   /* Український переклад спливає лише під час наведення (hover) — курс лишається німецьким.
      Слова зі словника js/glossary.js підкреслюються пунктиром; переклад у data-uk. */
   const GLOSS = (typeof window !== "undefined" && window.GLOSS) ? window.GLOSS : {};
+  /* Іменник у словнику — об'єкт {g, pl, uk}: показуємо переклад, артикль у дужках і множину.
+     Решта (дієслова, прикметники, мн. форми) — простий рядок. */
+  function glossText(value) {
+    if (value && typeof value === "object") {
+      let gram = value.g || "";
+      if (value.pl) gram += (gram ? ", " : "") + "мн. " + value.pl;
+      return value.uk + (gram ? " (" + gram + ")" : "");
+    }
+    return value;
+  }
   const glossLookup = (word) => {
     const k = word.toLowerCase();
-    return GLOSS[k] || GLOSS[k.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")] || null;
+    const v = GLOSS[k] || GLOSS[k.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")];
+    return v == null ? null : glossText(v);
   };
   const GLOSS_SKIP_TAG = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "OPTION", "SCRIPT", "STYLE"]);
   const GLOSS_SKIP_CLASS = new Set(["gloss", "tag", "letter", "scramble", "done-mark", "bar"]);

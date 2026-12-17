@@ -131,11 +131,15 @@ function connect(url) {
     const sample = g[0] ? g[0].getAttribute('data-uk') : '';
     // переконаймося, що не глосимо всередині кнопок/інпутів
     const inBad = [...g].some(x => x.closest('button,input,select,textarea'));
-    return JSON.stringify({ n: g.length, sample, inBad });
+    // іменник: тултіп має нести артикль у дужках і множину (Abend → вечір (der, мн. Abende))
+    const noun = [...g].find(x => x.textContent === 'Abend');
+    const nounTip = noun ? noun.getAttribute('data-uk') : '';
+    return JSON.stringify({ n: g.length, sample, inBad, nounTip });
   })()`);
   const gi = JSON.parse(glossInfo);
   expect("ховер-переклад: є глоси", gi.n > 0, gi.n + " слів, напр. «" + gi.sample + "»");
   expect("ховер-переклад: не чіпає поля", gi.inBad === false, "");
+  expect("ховер: іменник з артиклем і мн.", /\(der, мн\. Abende\)/.test(gi.nounTip), "«" + gi.nounTip + "»");
 
   // Авто-перевірка: choose (k6 Üb.14, перший рядок, правильний індекс 0).
   await go("#/k/k6");
