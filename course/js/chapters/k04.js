@@ -36,6 +36,37 @@ COURSE.addChapter({
     },
 
     {
+      type: "cloze",
+      id: "k4-redewendungen",
+      title: "Extra · So sprechen Laura und Simon",
+      html: "Ergänze die Sätze. Hilfe findest du unter „Übersetzung“.",
+      bank: ["spinne", "Wort", "wirklich", "egal", "doch", "spinnst"],
+      text:
+        "<b>Laura:</b> Das ist doch ___!<br>" +
+        "<b>Laura:</b> Simon, ___ du?<br>" +
+        "<b>Laura:</b> Das sieht man ___.<br>" +
+        "<b>Laura:</b> Simon, du spinnst ___!<br>" +
+        "<b>Simon:</b> Vielleicht ___ ich, vielleicht auch nicht.<br>" +
+        "<b>Laura:</b> Kein ___! Zu niemandem!",
+      answers: [["egal"], ["spinnst"], ["doch"], ["wirklich"], ["spinne"], ["Wort"]],
+      explain: "ich spinne · du spinnst",
+    },
+
+    {
+      type: "fold",
+      title: "Übersetzung",
+      html:
+        "<ol>" +
+        "<li>Та яка різниця!</li>" +
+        "<li>Сімоне, ти що, здурів?</li>" +
+        "<li>Та це ж видно.</li>" +
+        "<li>Сімоне, ти й справді здурів!</li>" +
+        "<li>Може, я й здурів, а може, й ні.</li>" +
+        "<li>Нікому ані слова!</li>" +
+        "</ol>",
+    },
+
+    {
       type: "summary",
       title: "Kapitel 4 · Das Wichtigste",
       html: "Laura und Simon finden zwei <b>Goldmünzen</b> in Opa Breuers Jacke. In der <b>Zeitung</b> lesen sie: Im <b>Museum</b> fehlen 120 Münzen. Sie fragen sich: Ist Opa Breuer ein <b>Dieb</b>?",
