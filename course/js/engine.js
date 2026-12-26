@@ -118,6 +118,8 @@ const COURSE = (function () {
     return VERBS.slice(start, start + base + (idx < rem ? 1 : 0));
   }
   const participleOnly = (perf) => perf.replace(/^(hat|ist)\s+/i, "");
+  /* A1: Präteritum aktiv nur bei haben, sein, geben (es gab) und Modalverben. Sonst reicht Perfekt. */
+  const PRAT_REQUIRED = new Set(["haben", "sein", "geben", "können", "müssen", "mögen", "wollen", "dürfen", "sollen"]);
 
   const GLOSS = (typeof window !== "undefined" && window.GLOSS) ? window.GLOSS : {};
   /* Іменник у словнику — об'єкт {g, pl, uk}: показуємо переклад, артикль у дужках і множину.
@@ -821,7 +823,8 @@ const COURSE = (function () {
       if (!verbs.length) return card("verbtrainer", b.title || "Verben-Trainer", doneMark, [el("p", { class: "block-hint", text: "Keine Verben." })]);
 
       verbs.forEach((v) => {
-        const prat = el("input", { class: "answer-input vt-input", type: "text", placeholder: "Präteritum", autocomplete: "off" });
+        const needsPrat = PRAT_REQUIRED.has(v.inf);
+        const prat = needsPrat ? el("input", { class: "answer-input vt-input", type: "text", placeholder: "Präteritum", autocomplete: "off" }) : null;
         const perf = el("input", { class: "answer-input vt-input", type: "text", placeholder: "Perfekt", autocomplete: "off" });
         const hintBtn = el("button", { class: "ghost-btn tiny", type: "button", text: "💡", title: "Präsens zeigen" });
         const hintText = el("span", { class: "vt-hint" });
@@ -834,42 +837,55 @@ const COURSE = (function () {
           exSentence = el("div", { class: "vt-ex" }, document.createTextNode("📖 " + v.ex.slice(0, cut)), exBlank, document.createTextNode(v.ex.slice(cut + 1)));
         }
 
+        const rowObj = { v, prat, perf, exBlank, needsPrat, revealed: false };
+        const revealBtn = el("button", { class: "ghost-btn tiny", type: "button", text: "Не знаю", title: needsPrat ? "Präteritum і Perfekt показати" : "Perfekt показати" });
+        revealBtn.addEventListener("click", () => {
+          rowObj.revealed = true;
+          perf.value = v.perf; perf.classList.remove("right", "wrong"); perf.classList.add("revealed"); perf.disabled = true;
+          if (prat) { prat.value = v.prat; prat.classList.remove("right", "wrong"); prat.classList.add("revealed"); prat.disabled = true; }
+          revealBtn.disabled = true; hintBtn.disabled = true;
+          hintText.textContent = "Präsens: er/sie/es " + v.pres;
+          if (exBlank) exBlank.textContent = participleOnly(v.perf);
+        });
+
         const row = el("div", { class: "vt-row" },
           el("div", { class: "vt-prompt" }, el("span", { class: "vt-inf", text: v.inf }), el("span", { class: "vt-uk", text: v.uk })),
-          el("div", { class: "vt-fields" }, prat, perf, hintBtn),
+          el("div", { class: "vt-fields" }, prat, perf, hintBtn, revealBtn),
           hintText, exSentence);
         list.append(row);
-        rows.push({ v, prat, perf, exBlank });
+        rows.push(rowObj);
       });
 
       const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
       checkBtn.addEventListener("click", () => {
-        let ok = true, anyEmpty = false;
+        let ok = true, anyEmpty = false, anyRevealed = false;
         rows.forEach((r) => {
-          r.prat.classList.remove("right", "wrong");
+          if (r.revealed) { anyRevealed = true; return; } // показане не перевіряємо, рахуємо як зроблене
           r.perf.classList.remove("right", "wrong");
-          if (!r.prat.value.trim() || !r.perf.value.trim()) anyEmpty = true;
-          const pratOk = matches(r.prat.value, [r.v.prat]);
+          if (r.prat) r.prat.classList.remove("right", "wrong");
+          if (!r.perf.value.trim() || (r.prat && !r.prat.value.trim())) anyEmpty = true;
           const perfOk = matches(r.perf.value, [r.v.perf, participleOnly(r.v.perf)]);
-          r.prat.classList.add(pratOk ? "right" : "wrong");
           r.perf.classList.add(perfOk ? "right" : "wrong");
+          let pratOk = true;
+          if (r.prat) { pratOk = matches(r.prat.value, [r.v.prat]); r.prat.classList.add(pratOk ? "right" : "wrong"); }
           if (pratOk && perfOk) {
-            r.prat.disabled = r.perf.disabled = true;
+            r.perf.disabled = true;
+            if (r.prat) r.prat.disabled = true;
             if (r.exBlank) r.exBlank.textContent = participleOnly(r.v.perf);
           } else ok = false;
         });
         if (ok) {
           verdict.className = "verdict ok";
-          verdict.textContent = randomOf(CHEERS) + " Alle Verben richtig!";
+          verdict.textContent = anyRevealed ? "Fertig! Die blauen Verben übst du nochmal." : randomOf(CHEERS) + " Alle Verben richtig!";
           doneMark.textContent = "✓"; markDone(ctx.key);
         } else {
           verdict.className = "verdict no";
-          verdict.textContent = anyEmpty ? "Füll alle Felder — rot ist noch falsch." : "Noch nicht alle. Grün ist richtig, rot nochmal (💡 = Präsens).";
+          verdict.textContent = anyEmpty ? "Füll alle Felder — rot ist noch falsch (oder «Не знаю»)." : "Noch nicht alle. Grün ist richtig, rot nochmal (💡 = Präsens).";
         }
       });
 
       const help = el("p", { class: "block-hint", html: b.html ||
-        "Впиши <b>Präteritum</b> і <b>Perfekt</b> кожного дієслова, тоді «Prüfen». Це додаткові неправильні дієслова (не лише з розділу). 💡 покаже Präsens." });
+        "Впиши <b>Perfekt</b> кожного дієслова, тоді «Prüfen». Für haben, sein, geben (es gab) und Modalverben (können, müssen …) auch das <b>Präteritum</b>. Це додаткові неправильні дієслова (не лише з розділу). 💡 покаже Präsens, «Не знаю» — форму." });
       return card("verbtrainer", b.title || "Verben-Trainer · unregelmäßige Verben", doneMark, [
         help, list, el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);

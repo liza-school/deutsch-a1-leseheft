@@ -220,7 +220,8 @@ function connect(url) {
   })()`);
   expect("order: перевірка кнопкою", orderOk === true, String(orderOk));
 
-  // Verben-Trainer (k1): правильні Präteritum+Perfekt для кожного дієслова → ✓.
+  // Verben-Trainer (k1): правильні форми для кожного дієслова → ✓.
+  // Perfekt = останнє поле; Präteritum (перше) є лише в haben/sein/geben/модальних.
   await go("#/k/k1");
   const verbsOk = await evalJs(`(() => {
     const card = document.querySelector('.block.verbtrainer');
@@ -230,8 +231,9 @@ function connect(url) {
     rows.forEach((row) => {
       const inf = row.querySelector('.vt-inf').textContent;
       const v = window.VERBS.find((x) => x.inf === inf);
-      const [prat, perf] = row.querySelectorAll('.vt-input');
-      prat.value = v.prat; perf.value = v.perf;
+      const ins = row.querySelectorAll('.vt-input');
+      ins[ins.length - 1].value = v.perf;            // Perfekt — завжди
+      if (ins.length === 2) ins[0].value = v.prat;   // Präteritum — якщо є
     });
     card.querySelector('.btn').click();
     const inputs = [...card.querySelectorAll('.vt-input')];
@@ -243,6 +245,40 @@ function connect(url) {
       && blanks.length > 0 && blanks.every((x) => x.textContent !== '…');
   })()`);
   expect("verbtrainer: впиши форми", verbsOk === true, String(verbsOk));
+
+  // Präteritum лише для haben/sein/geben/модальних: у k1 (звичайні) — лише Perfekt (1 поле),
+  // у k4 дієслово «geben» має 2 поля (Präteritum + Perfekt).
+  const k1OnePerf = await evalJs(`(() => {
+    const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
+    return rows.length > 0 && rows.every((r) => r.querySelectorAll('.vt-input').length === 1);
+  })()`);
+  expect("verbtrainer: звичайні — тільки Perfekt", k1OnePerf === true, String(k1OnePerf));
+
+  await go("#/k/k4");
+  const gebenTwo = await evalJs(`(() => {
+    const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
+    const row = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
+    if (!row) return 'нема geben у k4';
+    return row.querySelectorAll('.vt-input').length === 2;
+  })()`);
+  expect("verbtrainer: geben має Präteritum", gebenTwo === true, String(gebenTwo));
+
+  // Кнопка «Не знаю» (k4, geben): показує форми, поля сині й заблоковані.
+  const revealOk = await evalJs(`(() => {
+    const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
+    const row = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
+    if (!row) return 'нема geben';
+    const btn = [...row.querySelectorAll('.ghost-btn')].find((b) => b.textContent === 'Не знаю');
+    if (!btn) return 'нема кнопки';
+    btn.click();
+    const v = window.VERBS.find((x) => x.inf === 'geben');
+    const ins = [...row.querySelectorAll('.vt-input')];
+    return ins.length === 2
+      && ins[0].value === v.prat && ins[1].value === v.perf
+      && ins.every((i) => i.disabled && i.classList.contains('revealed'))
+      && btn.disabled;
+  })()`);
+  expect("verbtrainer: кнопка «Не знаю»", revealOk === true, String(revealOk));
 
   // Поділ дієслів порівну: сума рядків по всіх розділах = 50, різниця розмірів ≤ 1.
   const sizes = [];

@@ -370,6 +370,8 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .vt-uk { color: var(--ink-soft); font-size: .92rem; }
 .vt-fields { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .vt-input { min-width: 140px; flex: 1 1 160px; }
+.vt-input.revealed { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-style: italic; }
+.vt-input.revealed:disabled { opacity: 1; }
 .vt-hint { color: var(--ink-soft); font-size: .85rem; }
 .vt-ex { color: var(--ink-soft); font-size: .9rem; }
 .vt-ex .vt-blank { color: var(--blue); font-style: italic; }
