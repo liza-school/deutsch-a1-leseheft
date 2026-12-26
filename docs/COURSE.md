@@ -47,7 +47,7 @@
 | `order` | постав по порядку | `question`, `items` (у правильному порядку), `explain` |
 | `input` | впиши слово/фразу | `question`, `accept:[...]`, `hint`, `placeholder` |
 | `open` | творче: пишеш сама + взірець | `question`, `model`, `rows`, `placeholder` |
-| `verbtrainer` | неправильні дієслова: впиши Perfekt (і Präteritum для haben/sein/geben/модальних) | без полів — дієслова з `js/verbs.js`, рушій ділить порівну між розділами; «Не знаю» показує форму |
+| `verbtrainer` | неправильні дієслова: впиши Perfekt (і Präteritum для haben/sein/geben/модальних) | без полів — дієслова з `js/verbs.js`, рушій ділить порівну між розділами; «не знаю» біля кожної форми показує її |
 | `text`/`story`/`idea`/`summary`/`terms`/`image`/`fold` | текст і оформлення | `html` (і `title`) |
 
 `read` у розділі — рядок-нагадування, який розділ Leseheft прочитати спершу.

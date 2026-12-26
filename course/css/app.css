@@ -368,9 +368,12 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .vt-prompt { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .vt-inf { font-weight: 700; font-size: 1.05rem; }
 .vt-uk { color: var(--ink-soft); font-size: .92rem; }
-.vt-fields { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.vt-input { min-width: 140px; flex: 1 1 160px; }
-.vt-input.revealed { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-style: italic; }
+.vt-fields { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.vt-field { display: inline-flex; align-items: center; gap: 5px; }
+.vt-lab { color: var(--ink-soft); font-size: .78rem; font-weight: 700; flex: none; }
+.vt-input { min-width: 110px; flex: 0 1 150px; }
+.vt-input.vt-opt { border-style: dashed; }
+.vt-input.revealed { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-style: italic; border-style: solid; }
 .vt-input.revealed:disabled { opacity: 1; }
 .vt-hint { color: var(--ink-soft); font-size: .85rem; }
 .vt-ex { color: var(--ink-soft); font-size: .9rem; }

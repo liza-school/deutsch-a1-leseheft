@@ -220,8 +220,7 @@ function connect(url) {
   })()`);
   expect("order: перевірка кнопкою", orderOk === true, String(orderOk));
 
-  // Verben-Trainer (k1): правильні форми для кожного дієслова → ✓.
-  // Perfekt = останнє поле; Präteritum (перше) є лише в haben/sein/geben/модальних.
+  // Verben-Trainer (k1, звичайні дієслова): досить вписати Perfekt, Präteritum можна лишити порожнім → ✓.
   await go("#/k/k1");
   const verbsOk = await evalJs(`(() => {
     const card = document.querySelector('.block.verbtrainer');
@@ -231,54 +230,58 @@ function connect(url) {
     rows.forEach((row) => {
       const inf = row.querySelector('.vt-inf').textContent;
       const v = window.VERBS.find((x) => x.inf === inf);
-      const ins = row.querySelectorAll('.vt-input');
-      ins[ins.length - 1].value = v.perf;            // Perfekt — завжди
-      if (ins.length === 2) ins[0].value = v.prat;   // Präteritum — якщо є
+      row.querySelectorAll('.vt-field')[1].querySelector('.vt-input').value = v.perf; // лише Perfekt
     });
     card.querySelector('.btn').click();
-    const inputs = [...card.querySelectorAll('.vt-input')];
+    const perfs = [...card.querySelectorAll('.vt-field:nth-child(2) .vt-input')];
     const blanks = [...card.querySelectorAll('.vt-blank')];
     return rows.length >= 4
       && card.querySelector('.verdict').classList.contains('ok')
       && card.querySelector('.done-mark').textContent === '✓'
-      && inputs.every((i) => i.classList.contains('right'))
+      && perfs.every((i) => i.classList.contains('right'))
       && blanks.length > 0 && blanks.every((x) => x.textContent !== '…');
   })()`);
-  expect("verbtrainer: впиши форми", verbsOk === true, String(verbsOk));
+  expect("verbtrainer: Präteritum необовʼязковий", verbsOk === true, String(verbsOk));
 
-  // Präteritum лише для haben/sein/geben/модальних: у k1 (звичайні) — лише Perfekt (1 поле),
-  // у k4 дієслово «geben» має 2 поля (Präteritum + Perfekt).
-  const k1OnePerf = await evalJs(`(() => {
-    const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
-    return rows.length > 0 && rows.every((r) => r.querySelectorAll('.vt-input').length === 1);
-  })()`);
-  expect("verbtrainer: звичайні — тільки Perfekt", k1OnePerf === true, String(k1OnePerf));
-
+  // k4: «geben» вимагає Präteritum — лише Perfekt не зараховує, з Präteritum → ✓.
   await go("#/k/k4");
-  const gebenTwo = await evalJs(`(() => {
-    const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
-    const row = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
-    if (!row) return 'нема geben у k4';
-    return row.querySelectorAll('.vt-input').length === 2;
+  const gebenReq = await evalJs(`(() => {
+    const card = document.querySelector('.block.verbtrainer');
+    const rows = [...card.querySelectorAll('.vt-row')];
+    rows.forEach((row) => {
+      const inf = row.querySelector('.vt-inf').textContent;
+      const v = window.VERBS.find((x) => x.inf === inf);
+      row.querySelectorAll('.vt-field')[1].querySelector('.vt-input').value = v.perf; // усі Perfekt, Präteritum порожнє
+    });
+    card.querySelector('.btn').click();
+    const notDone = card.querySelector('.done-mark').textContent !== '✓' && card.querySelector('.verdict').classList.contains('no');
+    const g = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
+    g.querySelectorAll('.vt-field')[0].querySelector('.vt-input').value = window.VERBS.find((x) => x.inf === 'geben').prat;
+    card.querySelector('.btn').click();
+    const doneNow = card.querySelector('.done-mark').textContent === '✓' && card.querySelector('.verdict').classList.contains('ok');
+    return notDone && doneNow;
   })()`);
-  expect("verbtrainer: geben має Präteritum", gebenTwo === true, String(gebenTwo));
+  expect("verbtrainer: geben вимагає Präteritum", gebenReq === true, String(gebenReq));
 
-  // Кнопка «Не знаю» (k4, geben): показує форми, поля сині й заблоковані.
+  // «не знаю» біля кожної форми (k4, geben): кнопка показує саме цю форму, синім і заблоковано.
+  await go("#/k/k4");
   const revealOk = await evalJs(`(() => {
     const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
-    const row = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
-    if (!row) return 'нема geben';
-    const btn = [...row.querySelectorAll('.ghost-btn')].find((b) => b.textContent === 'Не знаю');
-    if (!btn) return 'нема кнопки';
-    btn.click();
+    const g = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
+    if (!g) return 'нема geben';
     const v = window.VERBS.find((x) => x.inf === 'geben');
-    const ins = [...row.querySelectorAll('.vt-input')];
-    return ins.length === 2
-      && ins[0].value === v.prat && ins[1].value === v.perf
-      && ins.every((i) => i.disabled && i.classList.contains('revealed'))
-      && btn.disabled;
+    const fields = g.querySelectorAll('.vt-field');
+    const pratBtn = fields[0].querySelector('.ghost-btn');
+    const perfBtn = fields[1].querySelector('.ghost-btn');
+    pratBtn.click(); perfBtn.click();
+    const prat = fields[0].querySelector('.vt-input');
+    const perf = fields[1].querySelector('.vt-input');
+    return prat.value === v.prat && perf.value === v.perf
+      && prat.disabled && perf.disabled
+      && prat.classList.contains('revealed') && perf.classList.contains('revealed')
+      && pratBtn.disabled && perfBtn.disabled;
   })()`);
-  expect("verbtrainer: кнопка «Не знаю»", revealOk === true, String(revealOk));
+  expect("verbtrainer: «не знаю» на кожну форму", revealOk === true, String(revealOk));
 
   // Поділ дієслів порівну: сума рядків по всіх розділах = 50, різниця розмірів ≤ 1.
   const sizes = [];
