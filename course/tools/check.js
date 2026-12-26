@@ -2,8 +2,8 @@
 //
 //   node tools/check.js
 //
-// Перевіряє: головна й усі розділи малюються, у консолі чисто, авто-перевірка
-// вправ зараховується (quiz, input, wortigel, cloze, match, truefalse, whosaid, anagram).
+// Перевіряє: головна й усі розділи малюються, у консолі чисто, перевірка
+// вправ кнопкою «Prüfen» зараховується (input, correct, choose, …).
 const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -141,16 +141,118 @@ function connect(url) {
   expect("ховер-переклад: не чіпає поля", gi.inBad === false, "");
   expect("ховер: іменник з артиклем і мн.", /\(der, мн\. Abende\)/.test(gi.nounTip), "«" + gi.nounTip + "»");
 
-  // Авто-перевірка: choose (k6 Üb.14, перший рядок, правильний індекс 0).
+  // Тултіп перекладу не має обрізатись блоком (overflow:hidden на .block = баг).
+  const overflowOk = await evalJs(`(() => {
+    const block = document.querySelector('#app .block:not(.plain)');
+    if (!block) return 'нема блоку';
+    const s = getComputedStyle(block);
+    return s.overflowY !== 'hidden' && s.overflowX !== 'hidden';
+  })()`);
+  expect("ховер: блок не обрізає тултіп", overflowOk === true, String(overflowOk));
+
+  // Перевірка кнопкою: choose (k6 Üb.14, відповіді a,b,b,b → після «Prüfen» ✓).
   await go("#/k/k6");
   const chooseOk = await evalJs(`(() => {
     const card = document.querySelector('.block.choose');
     if (!card) return 'нема блоку';
-    const btns = card.querySelector('.choose-row').querySelectorAll('.tf-btn');
-    btns[0].click();
-    return btns[0].classList.contains('right');
+    const answers = [0, 1, 1, 1];
+    const rows = card.querySelectorAll('.choose-row');
+    rows.forEach((row, i) => row.querySelectorAll('.tf-btn')[answers[i]].click());
+    card.querySelector('.btn').click();
+    const firstPicked = rows[0].querySelectorAll('.tf-btn')[answers[0]];
+    return firstPicked.classList.contains('right')
+      && card.querySelector('.verdict').classList.contains('ok')
+      && card.querySelector('.done-mark').textContent === '✓';
   })()`);
-  expect("choose: вибір варіанта", chooseOk === true, String(chooseOk));
+  expect("choose: перевірка кнопкою", chooseOk === true, String(chooseOk));
+
+  // Перевірка кнопкою: quiz + match (k3).
+  await go("#/k/k3");
+  const quizOk = await evalJs(`(() => {
+    const card = document.querySelector('.block.quiz');
+    if (!card) return 'нема блоку';
+    const opts = card.querySelectorAll('.option');
+    opts[2].click();                                   // правильний індекс 2
+    card.querySelector('.btn').click();
+    return opts[2].classList.contains('right')
+      && card.querySelector('.verdict').classList.contains('ok')
+      && card.querySelector('.done-mark').textContent === '✓';
+  })()`);
+  expect("quiz: перевірка кнопкою", quizOk === true, String(quizOk));
+
+  const matchOk = await evalJs(`(() => {
+    const card = document.querySelector('.block.match');
+    if (!card) return 'нема блоку';
+    const cols = card.querySelectorAll('.match-col');
+    const lefts = [...cols[0].querySelectorAll('.match-item')];
+    const rights = [...cols[1].querySelectorAll('.match-item')];
+    lefts.forEach((l) => { l.click(); rights.find((x) => x.dataset.i === l.dataset.i).click(); });
+    card.querySelector('.btn').click();
+    return card.querySelector('.verdict').classList.contains('ok')
+      && card.querySelector('.done-mark').textContent === '✓'
+      && lefts.every((l) => l.classList.contains('right'));
+  })()`);
+  expect("match: перевірка кнопкою", matchOk === true, String(matchOk));
+
+  // Перевірка кнопкою: order (k4, Üb.8 — чіпи у правильному порядку, потім «Prüfen»).
+  await go("#/k/k4");
+  const orderOk = await evalJs(`(() => {
+    const card = document.querySelector('.block.order');
+    if (!card) return 'нема блоку';
+    const seq = [
+      "Laura und Simon gehen zur Reinigung.",
+      "Sie finden zwei Münzen in Opa Breuers Jacke.",
+      "Sie bringen die Jacke zur Reinigung.",
+      "Sie kaufen am Kiosk eine Zeitung für Onkel Sven.",
+      "Sie lesen von dem Chaos mit den Münzen im Museum.",
+      "Sie diskutieren: Ist Opa Breuer ein Dieb?",
+      "Sie gehen zurück ins Hotel, sie wollen Onkel Sven alles erzählen.",
+    ];
+    seq.forEach((txt) => {
+      const chip = [...card.querySelectorAll('.chip')].find((c) => c.textContent.trim() === txt && !c.classList.contains('used'));
+      if (chip) chip.click();
+    });
+    card.querySelector('.btn').click();
+    const slots = [...card.querySelectorAll('.slot')];
+    return slots.every((s) => s.classList.contains('filled') && !s.classList.contains('wrong'))
+      && card.querySelector('.verdict').classList.contains('ok')
+      && card.querySelector('.done-mark').textContent === '✓';
+  })()`);
+  expect("order: перевірка кнопкою", orderOk === true, String(orderOk));
+
+  // Verben-Trainer (k1): правильні Präteritum+Perfekt для кожного дієслова → ✓.
+  await go("#/k/k1");
+  const verbsOk = await evalJs(`(() => {
+    const card = document.querySelector('.block.verbtrainer');
+    if (!card) return 'нема блоку';
+    const rows = [...card.querySelectorAll('.vt-row')];
+    if (!rows.length || !window.VERBS) return 'нема даних';
+    rows.forEach((row) => {
+      const inf = row.querySelector('.vt-inf').textContent;
+      const v = window.VERBS.find((x) => x.inf === inf);
+      const [prat, perf] = row.querySelectorAll('.vt-input');
+      prat.value = v.prat; perf.value = v.perf;
+    });
+    card.querySelector('.btn').click();
+    const inputs = [...card.querySelectorAll('.vt-input')];
+    const blanks = [...card.querySelectorAll('.vt-blank')];
+    return rows.length >= 4
+      && card.querySelector('.verdict').classList.contains('ok')
+      && card.querySelector('.done-mark').textContent === '✓'
+      && inputs.every((i) => i.classList.contains('right'))
+      && blanks.length > 0 && blanks.every((x) => x.textContent !== '…');
+  })()`);
+  expect("verbtrainer: впиши форми", verbsOk === true, String(verbsOk));
+
+  // Поділ дієслів порівну: сума рядків по всіх розділах = 50, різниця розмірів ≤ 1.
+  const sizes = [];
+  for (const href of JSON.parse(ids)) {
+    await go(href);
+    sizes.push(await evalJs("document.querySelectorAll('.block.verbtrainer .vt-row').length"));
+  }
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const spread = Math.max(...sizes) - Math.min(...sizes);
+  expect("verbtrainer: поділ порівну", total === 50 && spread <= 1, "сума " + total + ", розкид " + spread + " (" + sizes.join(",") + ")");
 
   // Umlaut-Tastenleiste: beim Fokus sichtbar, Taste fügt den Buchstaben am Cursor ein.
   await go("#/k/k2");

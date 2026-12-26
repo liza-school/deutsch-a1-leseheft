@@ -111,13 +111,16 @@ h1 { font-size: 1.8rem; margin: .2em 0 .3em; }
 
 .block {
   background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: var(--shadow); margin: 16px 0; overflow: hidden;
+  box-shadow: var(--shadow); margin: 16px 0;
+  /* Kein overflow:hidden — sonst schneidet der Block den Hover-Tooltip (Übersetzung)
+     in der ersten Zeile ab. Die farbige Kopfzeile rundet sich selbst (siehe .block-head). */
 }
 .block.plain { background: none; border: none; box-shadow: none; margin: 12px 0; }
 .block-head {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 16px; border-bottom: 1px solid var(--line);
   background: var(--gold-soft);
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
 }
 .block-head > span:nth-child(2) { font-weight: 700; flex: 1; }
 .tag { font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #fff; background: var(--orange); padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
@@ -205,6 +208,7 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .slots { display: grid; gap: 6px; margin: 10px 0; }
 .slot { padding: 8px 12px; border: 1.5px dashed var(--line); border-radius: 10px; color: var(--ink-soft); }
 .slot.filled { border-style: solid; border-color: var(--green); background: var(--green-soft); color: var(--ink); }
+.slot.wrong { border-style: solid; border-color: var(--red); background: var(--red-soft); color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { font: inherit; cursor: pointer; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
 .chip:hover { border-color: var(--orange); }
@@ -231,6 +235,7 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .ray-body { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 160px; }
 .ray-input { font: inherit; flex: 1; min-width: 100px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg-soft); color: var(--ink); }
 .ray-input:disabled { background: transparent; border: none; font-weight: 700; color: var(--green); }
+.ray-input.wrong { border-color: var(--red); background: var(--red-soft); }
 .ray-word { font-weight: 700; color: var(--green); }
 .ray-hint { color: var(--ink-soft); font-size: .85rem; width: 100%; }
 .shake { animation: shake .4s; }
@@ -311,11 +316,22 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .match-item {
   font: inherit; cursor: pointer; text-align: left; padding: 10px 12px;
   border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink);
+  display: flex; align-items: center; gap: 8px;
 }
 .match-item:hover { border-color: var(--orange); }
 .match-item.active { border-color: var(--blue); background: var(--blue-soft); }
 .match-item.locked { border-color: var(--green); background: var(--green-soft); cursor: default; opacity: .9; }
 .match-item.wrong { border-color: var(--red); background: var(--red-soft); }
+.match-num { color: var(--ink-soft); font-weight: 700; flex: none; }
+.match-label { flex: 1; }
+.match-badge {
+  flex: none; margin-left: auto; min-width: 1.7em; height: 1.7em;
+  display: inline-grid; place-items: center; border-radius: 50%;
+  font-size: .8rem; font-weight: 700; background: var(--blue); color: #fff;
+}
+.match-badge:empty { display: none; }
+.match-item.right .match-badge { background: var(--green); }
+.match-item.wrong .match-badge { background: var(--red); }
 
 /* ---------- richtig/falsch + хто каже ---------- */
 
@@ -344,6 +360,19 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .anagram-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .scramble { font-family: ui-monospace, monospace; background: var(--gold-soft); color: var(--orange-ink); padding: 4px 10px; border-radius: 8px; letter-spacing: .1em; font-weight: 700; }
 .anagram-sentence { flex: 1; min-width: 160px; color: var(--ink-soft); font-size: .92rem; }
+
+/* ---------- Verben-Trainer ---------- */
+
+.vt-list { display: grid; gap: 10px; margin: 10px 0; }
+.vt-row { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.vt-prompt { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.vt-inf { font-weight: 700; font-size: 1.05rem; }
+.vt-uk { color: var(--ink-soft); font-size: .92rem; }
+.vt-fields { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vt-input { min-width: 140px; flex: 1 1 160px; }
+.vt-hint { color: var(--ink-soft); font-size: .85rem; }
+.vt-ex { color: var(--ink-soft); font-size: .9rem; }
+.vt-ex .vt-blank { color: var(--blue); font-style: italic; }
 
 /* ---------- творче ---------- */
 

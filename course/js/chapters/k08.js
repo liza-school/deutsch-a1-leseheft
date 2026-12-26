@@ -42,5 +42,9 @@ COURSE.addChapter({
       title: "Kapitel 8 · Das Wichtigste",
       html: "Das Mädchen im Hotel ist <b>Clarissa</b>. Sie will auf eine Modeschule gehen; die Ausstellung ist heute und morgen. Lauras Cousine <b>Kati</b> (11, aus <b>Wien</b>) mag <b>Mode</b> — ihre Lieblingsfarben sind grün und blau.",
     },
+    {
+      type: "verbtrainer",
+      id: "k8-verbs",
+    },
   ],
 });

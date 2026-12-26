@@ -44,5 +44,9 @@ COURSE.addChapter({
       title: "Kapitel 6 · Das Wichtigste",
       html: "Moritz möchte in London <b>Musik studieren</b> und kann bei seiner Tante wohnen — aber er hat wenig Geld. Laura hört gern <b>Gitarrenmusik</b> und <b>englische Balladen</b>. Vielleicht machen Moritz und Laura zusammen <b>Musik</b>.",
     },
+    {
+      type: "verbtrainer",
+      id: "k6-verbs",
+    },
   ],
 });

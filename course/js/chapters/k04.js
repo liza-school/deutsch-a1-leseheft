@@ -71,5 +71,9 @@ COURSE.addChapter({
       title: "Kapitel 4 · Das Wichtigste",
       html: "Laura und Simon finden zwei <b>Goldmünzen</b> in Opa Breuers Jacke. In der <b>Zeitung</b> lesen sie: Im <b>Museum</b> fehlen 120 Münzen. Sie fragen sich: Ist Opa Breuer ein <b>Dieb</b>?",
     },
+    {
+      type: "verbtrainer",
+      id: "k4-verbs",
+    },
   ],
 });

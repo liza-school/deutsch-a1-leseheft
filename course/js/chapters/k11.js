@@ -52,5 +52,9 @@ COURSE.addChapter({
       title: "Kapitel 11 · Das Wichtigste",
       html: "Mit dem <b>Foto</b> (und dem Datum) ist alles klar: Rock und Tasche sind von <b>Kati</b>, nicht von Clarissa. Clarissa <b>darf nicht</b> an der Modeschule bleiben. Moritz wohnt jetzt in <b>London</b>, und Laura schenkt ihm ein <b>Buch</b> mit englischen Balladen. Geheimnis gelöst! 🔍",
     },
+    {
+      type: "verbtrainer",
+      id: "k11-verbs",
+    },
   ],
 });

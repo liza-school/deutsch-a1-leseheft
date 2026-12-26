@@ -58,5 +58,9 @@ COURSE.addChapter({
       title: "Kapitel 5 · Das Wichtigste",
       html: "<b>Clarissa</b> ist Gast im Hotel und findet <b>Mode</b> interessant. Ab Herbst geht sie auf die Modeschule „MODE-Kreation“. Dort ist eine <b>Ausstellung</b> — heute und morgen. Clarissa braucht <b>Simons Hilfe</b>.",
     },
+    {
+      type: "verbtrainer",
+      id: "k5-verbs",
+    },
   ],
 });

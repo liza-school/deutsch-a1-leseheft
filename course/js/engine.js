@@ -106,6 +106,19 @@ const COURSE = (function () {
 
   /* Український переклад спливає лише під час наведення (hover) — курс лишається німецьким.
      Слова зі словника js/glossary.js підкреслюються пунктиром; переклад у data-uk. */
+  /* Unregelmäßige Verben (js/verbs.js). Werden gleichmäßig auf die Kapitel verteilt. */
+  const VERBS = (typeof window !== "undefined" && Array.isArray(window.VERBS)) ? window.VERBS : [];
+  function verbsForChapter(chapter) {
+    const parts = chapters.length || 1;
+    const idx = chapters.indexOf(chapter);
+    if (idx < 0 || !VERBS.length) return [];
+    const base = Math.floor(VERBS.length / parts), rem = VERBS.length % parts;
+    let start = 0;
+    for (let i = 0; i < idx; i++) start += base + (i < rem ? 1 : 0);
+    return VERBS.slice(start, start + base + (idx < rem ? 1 : 0));
+  }
+  const participleOnly = (perf) => perf.replace(/^(hat|ist)\s+/i, "");
+
   const GLOSS = (typeof window !== "undefined" && window.GLOSS) ? window.GLOSS : {};
   /* Іменник у словнику — об'єкт {g, pl, uk}: показуємо переклад, артикль у дужках і множину.
      Решта (дієслова, прикметники, мн. форми) — простий рядок. */
@@ -168,6 +181,7 @@ const COURSE = (function () {
     input: "Schreib", correct: "Korrigiere", wortigel: "Wortigel", cloze: "Lücken",
     match: "Verbinde", truefalse: "richtig / falsch", whosaid: "Wer sagt das?",
     anagram: "Wortsalat", choose: "a oder b", open: "Schreib selbst",
+    verbtrainer: "Verben",
   };
 
   function card(kind, title, corner, bodyKids) {
@@ -192,31 +206,42 @@ const COURSE = (function () {
       el("img", { src: "img/" + b.src, alt: b.alt || b.caption || "" }),
       b.caption ? el("figcaption", { html: b.caption }) : null),
 
-    /* Eine richtige Antwort. */
+    /* Eine richtige Antwort: erst wählen, dann «Prüfen». */
     quiz(b, ctx) {
       const verdict = el("div", { class: "verdict" });
       const doneMark = doneCorner(ctx);
       const options = el("div", { class: "options" });
       const letters = "ABCDEF";
+      let picked = null;
       b.options.forEach((txt, index) => {
         const option = el("button", { class: "option", type: "button" }, el("span", { class: "letter", text: letters[index] }), el("span", { html: txt }));
         option.addEventListener("click", () => {
-          for (const c of options.children) c.classList.remove("right", "wrong");
-          if (index === b.answer) {
-            option.classList.add("right");
-            verdict.className = "verdict ok";
-            verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-            doneMark.textContent = "✓";
-            markDone(ctx.key);
-          } else {
-            option.classList.add("wrong");
-            verdict.className = "verdict no";
-            verdict.textContent = (b.wrong || "Nicht ganz.") + " Versuch es nochmal — Fehler kosten nichts.";
-          }
+          picked = index;
+          for (const c of options.children) c.classList.remove("picked", "right", "wrong");
+          option.classList.add("picked");
+          verdict.className = "verdict"; verdict.textContent = "";
         });
         options.append(option);
       });
-      return card("quiz", b.title || "Wähle die richtige Antwort", doneMark, [el("div", { html: b.question }), options, verdict]);
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
+      checkBtn.addEventListener("click", () => {
+        if (picked === null) { verdict.className = "verdict no"; verdict.textContent = "Wähle zuerst eine Antwort."; return; }
+        const option = options.children[picked];
+        option.classList.remove("picked");
+        if (picked === b.answer) {
+          option.classList.add("right");
+          verdict.className = "verdict ok";
+          verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else {
+          option.classList.add("wrong");
+          verdict.className = "verdict no";
+          verdict.textContent = (b.wrong || "Nicht ganz.") + " Versuch es nochmal — Fehler kosten nichts.";
+        }
+      });
+      return card("quiz", b.title || "Wähle die richtige Antwort", doneMark, [
+        el("div", { html: b.question }), options, el("div", { class: "toolbar" }, checkBtn), verdict,
+      ]);
     },
 
     /* Mehrere richtige Antworten. */
@@ -264,42 +289,55 @@ const COURSE = (function () {
       ]);
     },
 
-    /* In die richtige Reihenfolge bringen. */
+    /* In die richtige Reihenfolge bringen: anklicken füllt die Felder, dann «Prüfen». */
     order(b, ctx) {
       const verdict = el("div", { class: "verdict" });
       const doneMark = doneCorner(ctx);
       const slots = el("div", { class: "slots" });
       const chips = el("div", { class: "chips" });
-      let step = 0;
+      let placed = []; // Item-Indizes in Klick-Reihenfolge
       function build() {
-        step = 0; slots.textContent = ""; chips.textContent = "";
+        placed = []; slots.textContent = ""; chips.textContent = "";
+        verdict.className = "verdict"; verdict.textContent = "";
         b.items.forEach((_, i) => slots.append(el("div", { class: "slot", text: i + 1 + ". …" })));
         shuffled(b.items.map((text, index) => ({ text, index }))).forEach((item) => {
           const chip = el("button", { class: "chip", type: "button", html: item.text });
           chip.addEventListener("click", () => {
-            if (item.index !== step) {
-              chip.classList.add("wrong"); setTimeout(() => chip.classList.remove("wrong"), 600);
-              verdict.className = "verdict no"; verdict.textContent = "Nicht dieser — zuerst das, was vorher passiert.";
-              return;
-            }
+            if (chip.classList.contains("used") || placed.length >= b.items.length) return;
+            const pos = placed.length;
+            placed.push(item.index);
             chip.classList.add("used"); chip.disabled = true;
-            const slot = slots.children[step];
-            slot.className = "slot filled"; slot.innerHTML = step + 1 + ". " + item.text;
-            step += 1; verdict.className = "verdict"; verdict.textContent = "";
-            if (step === b.items.length) {
-              verdict.className = "verdict ok";
-              verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-              doneMark.textContent = "✓"; markDone(ctx.key);
-            }
+            const slot = slots.children[pos];
+            slot.className = "slot filled"; slot.innerHTML = pos + 1 + ". " + item.text;
+            verdict.className = "verdict"; verdict.textContent = "";
           });
           chips.append(chip);
         });
       }
       build();
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
+      checkBtn.addEventListener("click", () => {
+        if (placed.length < b.items.length) { verdict.className = "verdict no"; verdict.textContent = "Füll zuerst alle Felder."; return; }
+        let ok = true;
+        placed.forEach((itemIndex, pos) => {
+          const slot = slots.children[pos];
+          slot.classList.remove("wrong");
+          if (itemIndex === pos) slot.classList.add("filled");
+          else { slot.classList.remove("filled"); slot.classList.add("wrong"); ok = false; }
+        });
+        if (ok) {
+          verdict.className = "verdict ok";
+          verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else {
+          verdict.className = "verdict no";
+          verdict.textContent = "Noch nicht. Rot steht an der falschen Stelle — «Nochmal» und versuch es neu.";
+        }
+      });
       const resetBtn = el("button", { class: "ghost-btn", type: "button", text: "Nochmal ↺" });
-      resetBtn.addEventListener("click", () => { verdict.className = "verdict"; verdict.textContent = ""; build(); });
+      resetBtn.addEventListener("click", build);
       return card("order", b.title || "Bring in die richtige Reihenfolge", doneMark, [
-        el("div", { html: b.question }), slots, chips, el("div", { class: "toolbar" }, resetBtn), verdict,
+        el("div", { html: b.question }), slots, chips, el("div", { class: "toolbar" }, checkBtn, resetBtn), verdict,
       ]);
     },
 
@@ -424,6 +462,7 @@ const COURSE = (function () {
 
       (b.given || []).forEach((w) => rays.append(el("div", { class: "ray solved given" }, el("span", { class: "ray-icon", text: "✓" }), el("span", { class: "ray-word", text: w }))));
 
+      const solvers = [];
       b.targets.forEach((t) => {
         const ray = el("div", { class: "ray" });
         const icon = el("span", { class: "ray-icon", text: "•" });
@@ -444,6 +483,7 @@ const COURSE = (function () {
           ray.classList.add("solved");
           icon.textContent = t.icon || "✓";
           field.value = t.word; field.disabled = true; hintBtn.disabled = true;
+          field.classList.remove("wrong");
           hintText.textContent = t.de || "";
           found.add(t.word);
           if (found.size === b.targets.length) {
@@ -452,18 +492,32 @@ const COURSE = (function () {
             doneMark.textContent = "✓"; markDone(ctx.key);
           }
         };
-        field.addEventListener("keydown", (e) => {
-          if (e.key !== "Enter") return;
-          if (matches(field.value, [t.word, ...(t.also || [])])) solve();
-          else { field.classList.add("shake"); setTimeout(() => field.classList.remove("shake"), 500); }
-        });
+        field.addEventListener("keydown", (e) => { if (e.key === "Enter") checkBtn.click(); });
+        solvers.push({ t, field, solve });
         ray.append(icon, el("div", { class: "ray-body" }, field, hintBtn), hintText);
         rays.append(ray);
       });
 
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
+      checkBtn.addEventListener("click", () => {
+        let anyChecked = false, anyWrong = false;
+        solvers.forEach(({ t, field, solve }) => {
+          if (field.disabled) return;
+          field.classList.remove("wrong");
+          if (!field.value.trim()) return;
+          anyChecked = true;
+          if (matches(field.value, [t.word, ...(t.also || [])])) solve();
+          else { anyWrong = true; field.classList.add("wrong", "shake"); setTimeout(() => field.classList.remove("shake"), 500); }
+        });
+        if (found.size === b.targets.length) return; // solve() hat das Lob schon gesetzt
+        if (!anyChecked) { verdict.className = "verdict no"; verdict.textContent = "Schreib zuerst Wörter in die Äste."; }
+        else if (anyWrong) { verdict.className = "verdict no"; verdict.textContent = "Noch nicht alle. Grün ist richtig — probier die roten nochmal (💡 hilft)."; }
+        else { verdict.className = "verdict ok"; verdict.textContent = randomOf(CHEERS) + " Weiter — es fehlen noch Wörter."; }
+      });
+
       web.append(center, rays);
-      const help = el("p", { class: "block-hint", html: b.html || "Schreib deutsche Wörter zum Thema «" + b.center + "». Enter = prüfen. Stuck? 💡" });
-      return card("wortigel", b.title || "Wortigel", doneMark, [help, web, verdict]);
+      const help = el("p", { class: "block-hint", html: b.html || "Schreib deutsche Wörter zum Thema «" + b.center + "». Dann «Prüfen» (oder Enter). Stuck? 💡" });
+      return card("wortigel", b.title || "Wortigel", doneMark, [help, web, el("div", { class: "toolbar" }, checkBtn), verdict]);
     },
 
     /* Lückentext: jede Lücke ist ein Auswahlmenü mit den Wörtern. */
@@ -504,44 +558,79 @@ const COURSE = (function () {
       ]);
     },
 
-    /* Paare verbinden: links klicken, dann rechts. */
+    /* Paare verbinden: links anklicken, dann rechts — Nummer zeigt die Verbindung. Zum Schluss «Prüfen». */
     match(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
       const left = el("div", { class: "match-col" });
       const right = el("div", { class: "match-col" });
-      let activeL = null, solved = 0;
+      let activeL = null;
+      const linkByLeft = {}; // leftIndex -> rechter Button
+      const leftButtons = [], rightButtons = [];
+
+      const clearMarks = () => [...leftButtons, ...rightButtons].forEach((x) => x.classList.remove("right", "wrong"));
+      function setBadge(btn, n) {
+        let badge = btn.querySelector(".match-badge");
+        if (!badge) { badge = el("span", { class: "match-badge" }); btn.append(badge); }
+        badge.textContent = n ? String(n) : "";
+        btn.classList.toggle("linked", Boolean(n));
+      }
+
       b.pairs.forEach((p, i) => {
-        const lb = el("button", { class: "match-item", type: "button", html: p.l, "data-i": String(i) });
+        const lb = el("button", { class: "match-item", type: "button", "data-i": String(i) },
+          el("span", { class: "match-num", text: i + 1 + "." }), el("span", { class: "match-label", html: p.l }));
         lb.addEventListener("click", () => {
           if (lb.classList.contains("locked")) return;
           if (activeL) activeL.classList.remove("active");
           activeL = lb; lb.classList.add("active");
         });
-        left.append(lb);
+        leftButtons.push(lb); left.append(lb);
       });
+
       shuffled(b.pairs.map((p, i) => ({ r: p.r, i }))).forEach((p) => {
-        const rb = el("button", { class: "match-item", type: "button", html: p.r, "data-i": String(p.i) });
+        const rb = el("button", { class: "match-item", type: "button", "data-i": String(p.i) }, el("span", { class: "match-label", html: p.r }));
         rb.addEventListener("click", () => {
-          if (rb.classList.contains("locked") || !activeL) return;
-          if (activeL.dataset.i === rb.dataset.i) {
-            activeL.classList.add("locked"); activeL.classList.remove("active"); rb.classList.add("locked");
-            solved += 1; activeL = null;
-            if (solved === b.pairs.length) {
-              verdict.className = "verdict ok";
-              verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-              doneMark.textContent = "✓"; markDone(ctx.key);
-            }
-          } else {
-            const a = activeL; rb.classList.add("wrong"); a.classList.add("wrong");
-            setTimeout(() => { rb.classList.remove("wrong"); a.classList.remove("wrong"); }, 500);
-          }
+          if (rb.classList.contains("locked")) return;
+          if (!activeL) { verdict.className = "verdict no"; verdict.textContent = "Wähle zuerst links ein Feld."; return; }
+          const li = Number(activeL.dataset.i);
+          if (linkByLeft[li]) setBadge(linkByLeft[li], 0);           // alte Verbindung dieses linken Felds lösen
+          Object.keys(linkByLeft).forEach((k) => { if (linkByLeft[k] === rb) { setBadge(leftButtons[k], 0); delete linkByLeft[k]; } }); // rechtes Feld war woanders verbunden
+          linkByLeft[li] = rb;
+          setBadge(activeL, li + 1); setBadge(rb, li + 1);
+          activeL.classList.remove("active"); activeL = null;
+          clearMarks(); verdict.className = "verdict"; verdict.textContent = "";
         });
-        right.append(rb);
+        rightButtons.push(rb); right.append(rb);
       });
+
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
+      checkBtn.addEventListener("click", () => {
+        if (Object.keys(linkByLeft).length < b.pairs.length) { verdict.className = "verdict no"; verdict.textContent = "Verbinde zuerst alle Paare."; return; }
+        clearMarks();
+        let ok = true;
+        b.pairs.forEach((p, i) => {
+          const rb = linkByLeft[i];
+          const correct = rb && Number(rb.dataset.i) === i;
+          leftButtons[i].classList.add(correct ? "right" : "wrong");
+          if (rb) rb.classList.add(correct ? "right" : "wrong");
+          if (!correct) ok = false;
+        });
+        if (ok) {
+          verdict.className = "verdict ok";
+          verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
+          [...leftButtons, ...rightButtons].forEach((x) => x.classList.add("locked"));
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else {
+          verdict.className = "verdict no";
+          verdict.textContent = "Noch nicht. Rot ist falsch verbunden — klick neu und «Prüfen».";
+        }
+      });
+
       return card("match", b.title || "Verbinde", doneMark, [
         b.html ? el("p", { class: "block-hint", html: b.html }) : null,
-        el("div", { class: "match-grid" }, left, right), verdict,
+        el("p", { class: "block-hint", text: "Klick links ein Feld an, dann rechts das passende. Die Nummer zeigt die Verbindung. Zum Schluss «Prüfen»." }),
+        el("div", { class: "match-grid" }, left, right),
+        el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
     },
 
@@ -588,38 +677,51 @@ const COURSE = (function () {
       ]);
     },
 
-    /* a oder b: pro Zeile zwei (oder mehr) Varianten, die richtige anklicken. */
+    /* a oder b: pro Zeile eine Variante wählen, dann «Prüfen». */
     choose(b, ctx) {
       const doneMark = doneCorner(ctx);
       const verdict = el("div", { class: "verdict" });
       const rows = el("div", { class: "choose-rows" });
-      let solved = 0;
-      b.rows.forEach((row) => {
+      const picks = b.rows.map(() => null);
+      b.rows.forEach((row, ri) => {
         const opts = el("div", { class: "choose-opts" });
-        let done = false;
         row.options.forEach((opt, i) => {
           const btn = el("button", { class: "tf-btn", type: "button", html: opt });
           btn.addEventListener("click", () => {
-            if (done) return;
-            if (i === row.answer) {
-              btn.classList.add("right"); done = true; solved += 1;
-              [...opts.children].forEach((c) => { c.disabled = true; c.classList.add("locked"); });
-              if (solved === b.rows.length) {
-                verdict.className = "verdict ok";
-                verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
-                doneMark.textContent = "✓"; markDone(ctx.key);
-              }
-            } else {
-              btn.classList.add("wrong");
-              setTimeout(() => btn.classList.remove("wrong"), 600);
-            }
+            if (btn.classList.contains("locked")) return;
+            picks[ri] = i;
+            [...opts.children].forEach((c) => c.classList.remove("picked", "right", "wrong"));
+            btn.classList.add("picked");
+            verdict.className = "verdict"; verdict.textContent = "";
           });
           opts.append(btn);
         });
         rows.append(el("div", { class: "choose-row" }, el("span", { class: "tf-text", html: row.text }), opts));
       });
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
+      checkBtn.addEventListener("click", () => {
+        if (picks.some((p) => p === null)) { verdict.className = "verdict no"; verdict.textContent = "Wähle in jeder Zeile eine Variante."; return; }
+        let ok = true;
+        [...rows.children].forEach((rowEl, ri) => {
+          const opts = rowEl.querySelector(".choose-opts");
+          [...opts.children].forEach((c) => c.classList.remove("picked", "right", "wrong"));
+          const chosen = opts.children[picks[ri]];
+          if (picks[ri] === b.rows[ri].answer) chosen.classList.add("right");
+          else { chosen.classList.add("wrong"); ok = false; }
+        });
+        if (ok) {
+          verdict.className = "verdict ok";
+          verdict.textContent = randomOf(CHEERS) + " " + (b.explain || "");
+          [...rows.querySelectorAll(".tf-btn")].forEach((x) => { x.disabled = true; x.classList.add("locked"); });
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else {
+          verdict.className = "verdict no";
+          verdict.textContent = "Noch nicht. Rot ist falsch — wähle neu und «Prüfen».";
+        }
+      });
       return card("choose", b.title || "Wähle: a oder b", doneMark, [
-        b.html ? el("p", { class: "block-hint", html: b.html }) : null, rows, verdict,
+        b.html ? el("p", { class: "block-hint", html: b.html }) : null, rows,
+        el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
     },
 
@@ -706,11 +808,77 @@ const COURSE = (function () {
         el("div", { html: b.question }), area, model, el("div", { class: "toolbar" }, doneBtn), verdict,
       ]);
     },
+
+    /* Verben-Trainer: Infinitiv + укр. gegeben, Präteritum und Perfekt schreiben.
+       Die Verben kommen aus js/verbs.js (gleichmäßig pro Kapitel). Optional: v.ex = Satz
+       aus der Geschichte mit «…» an der Stelle des Partizips. */
+    verbtrainer(b, ctx) {
+      const doneMark = doneCorner(ctx);
+      const verdict = el("div", { class: "verdict" });
+      const verbs = verbsForChapter(ctx.chapter);
+      const list = el("div", { class: "vt-list" });
+      const rows = [];
+      if (!verbs.length) return card("verbtrainer", b.title || "Verben-Trainer", doneMark, [el("p", { class: "block-hint", text: "Keine Verben." })]);
+
+      verbs.forEach((v) => {
+        const prat = el("input", { class: "answer-input vt-input", type: "text", placeholder: "Präteritum", autocomplete: "off" });
+        const perf = el("input", { class: "answer-input vt-input", type: "text", placeholder: "Perfekt", autocomplete: "off" });
+        const hintBtn = el("button", { class: "ghost-btn tiny", type: "button", text: "💡", title: "Präsens zeigen" });
+        const hintText = el("span", { class: "vt-hint" });
+        hintBtn.addEventListener("click", () => { hintText.textContent = "Präsens: er/sie/es " + v.pres; });
+
+        let exBlank = null, exSentence = null;
+        if (v.ex && v.ex.indexOf("…") >= 0) {
+          const cut = v.ex.indexOf("…");
+          exBlank = el("b", { class: "vt-blank", text: "…" });
+          exSentence = el("div", { class: "vt-ex" }, document.createTextNode("📖 " + v.ex.slice(0, cut)), exBlank, document.createTextNode(v.ex.slice(cut + 1)));
+        }
+
+        const row = el("div", { class: "vt-row" },
+          el("div", { class: "vt-prompt" }, el("span", { class: "vt-inf", text: v.inf }), el("span", { class: "vt-uk", text: v.uk })),
+          el("div", { class: "vt-fields" }, prat, perf, hintBtn),
+          hintText, exSentence);
+        list.append(row);
+        rows.push({ v, prat, perf, exBlank });
+      });
+
+      const checkBtn = el("button", { class: "btn", type: "button", text: "Prüfen ✓" });
+      checkBtn.addEventListener("click", () => {
+        let ok = true, anyEmpty = false;
+        rows.forEach((r) => {
+          r.prat.classList.remove("right", "wrong");
+          r.perf.classList.remove("right", "wrong");
+          if (!r.prat.value.trim() || !r.perf.value.trim()) anyEmpty = true;
+          const pratOk = matches(r.prat.value, [r.v.prat]);
+          const perfOk = matches(r.perf.value, [r.v.perf, participleOnly(r.v.perf)]);
+          r.prat.classList.add(pratOk ? "right" : "wrong");
+          r.perf.classList.add(perfOk ? "right" : "wrong");
+          if (pratOk && perfOk) {
+            r.prat.disabled = r.perf.disabled = true;
+            if (r.exBlank) r.exBlank.textContent = participleOnly(r.v.perf);
+          } else ok = false;
+        });
+        if (ok) {
+          verdict.className = "verdict ok";
+          verdict.textContent = randomOf(CHEERS) + " Alle Verben richtig!";
+          doneMark.textContent = "✓"; markDone(ctx.key);
+        } else {
+          verdict.className = "verdict no";
+          verdict.textContent = anyEmpty ? "Füll alle Felder — rot ist noch falsch." : "Noch nicht alle. Grün ist richtig, rot nochmal (💡 = Präsens).";
+        }
+      });
+
+      const help = el("p", { class: "block-hint", html: b.html ||
+        "Впиши <b>Präteritum</b> і <b>Perfekt</b> кожного дієслова, тоді «Prüfen». Це додаткові неправильні дієслова (не лише з розділу). 💡 покаже Präsens." });
+      return card("verbtrainer", b.title || "Verben-Trainer · unregelmäßige Verben", doneMark, [
+        help, list, el("div", { class: "toolbar" }, checkBtn), verdict,
+      ]);
+    },
   };
 
   /* ---------- Fortschritt ---------- */
 
-  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "correct", "wortigel", "cloze", "match", "truefalse", "whosaid", "anagram", "choose", "open"]);
+  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "correct", "wortigel", "cloze", "match", "truefalse", "whosaid", "anagram", "choose", "open", "verbtrainer"]);
   const blockKey = (chapter, block, index) => chapter.id + ":" + (block.id || block.type + index);
 
   function chapterStats(chapter) {

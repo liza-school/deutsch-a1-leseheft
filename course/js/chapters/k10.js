@@ -38,5 +38,9 @@ COURSE.addChapter({
       title: "Kapitel 10 · Das Wichtigste",
       html: "Die Münzen sind echt und gehören Opa Breuer — er hat sie von seinem <b>Vater</b>, es gibt ein <b>Zertifikat</b>. Moritz will sie <b>verkaufen</b>, um in London Musik zu studieren. Moritz ist <b>kein Dieb</b>.",
     },
+    {
+      type: "verbtrainer",
+      id: "k10-verbs",
+    },
   ],
 });

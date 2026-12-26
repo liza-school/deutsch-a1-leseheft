@@ -59,5 +59,9 @@ COURSE.addChapter({
       title: "Kapitel 7 · Das Wichtigste",
       html: "Die zwei Münzen sind sehr <b>teuer</b>: 25 000 Euro pro Stück. Onkel Sven legt sie in den <b>Safe</b> und will <b>Polizist Moser</b> anrufen. Aber im Museum fehlen 120 Münzen — hier sind nur zwei.",
     },
+    {
+      type: "verbtrainer",
+      id: "k7-verbs",
+    },
   ],
 });

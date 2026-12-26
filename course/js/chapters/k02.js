@@ -46,5 +46,9 @@ COURSE.addChapter({
       title: "Kapitel 2 · Das Wichtigste",
       html: "Laura (12) und Simon (13) sitzen in einem <b>Eiscafé</b> in München. Das Hotel <b>Sommer</b> ist in der Ringstraße 53. Dort arbeitet Simons Onkel <b>Sven</b> an der Rezeption. <b>Morgen</b> gehen sie ins Hotel.",
     },
+    {
+      type: "verbtrainer",
+      id: "k2-verbs",
+    },
   ],
 });

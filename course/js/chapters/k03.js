@@ -55,5 +55,9 @@ COURSE.addChapter({
       title: "Kapitel 3 · Das Wichtigste",
       html: "Opa Breuer wohnt mit seinem Enkel <b>Moritz</b> im Hotel. Opa ruft an der Rezeption an: Simon soll die <b>Jacke</b> zur <b>Reinigung</b> bringen. Laura kommt mit und findet die beiden <b>nett</b>, Simon findet sie <b>komisch</b>.",
     },
+    {
+      type: "verbtrainer",
+      id: "k3-verbs",
+    },
   ],
 });

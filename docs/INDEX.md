@@ -19,14 +19,20 @@
 | 10 | Opa Breuer und der Safe | 23, 24 | choose, whosaid |
 | 11 | Die E-Mail | 25, 26, 27 | open, choose, open |
 
+У кінці **кожного** розділу — `verbtrainer` (неправильні дієслова, Präteritum + Perfekt).
+Усі вправи перевіряються окремо кнопкою «Prüfen ✓».
+
 ## Типи блоків (рушій)
 
 `correct` (закресли слово + впиши правильне) · `wortigel` · `cloze` · `match` · `truefalse` ·
-`whosaid` · `anagram` · `choose` (a/b) · `quiz` · `multi` · `order` · `input` · `open`
+`whosaid` · `anagram` · `choose` (a/b) · `quiz` · `multi` · `order` · `input` · `open` · `verbtrainer`
 плюс текст: `text` · `story` · `idea` · `summary` · `terms` · `image` · `fold`.
 
 Ховер-переклад: `js/glossary.js` (німецьке слово → укр.), `glossify()` у рушії підкреслює відомі
 слова пунктиром, переклад спливає при наведенні.
+
+Дієслова тренажера: `js/verbs.js` (50 неправильних дієслів зі старої Anki-колоди). Рушій ділить їх
+порівну між розділами (`verbsForChapter`); поле `ex` — речення зі світу книги з Perfekt.
 
 ## Перевірка
 
@@ -35,7 +41,8 @@ cd course
 node tools/check.js
 ```
 
-Chrome CDP: рендер усіх розділів, авто-перевірка (input, correct, choose), ховер-глоси, чиста консоль.
+Chrome CDP: рендер усіх розділів, перевірка кнопкою (input, correct, choose, quiz, match, order,
+verbtrainer + поділ дієслів порівну), ховер-глоси без обрізання тултіпа, чиста консоль.
 
 ## Можливі доробки
 

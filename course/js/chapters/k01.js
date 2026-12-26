@@ -43,5 +43,9 @@ COURSE.addChapter({
       title: "Kapitel 1 · Das Wichtigste",
       html: "Laura kommt am <b>Abend</b> aus <b>Wien</b> zurück. Dort hat sie ihre Cousine <b>Kati</b> besucht. Am Bahnhof holt <b>Simon</b> sie ab — er ist ihr <b>bester Freund</b>. Laura und Simon <b>schreiben SMS</b>.",
     },
+    {
+      type: "verbtrainer",
+      id: "k1-verbs",
+    },
   ],
 });

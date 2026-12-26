@@ -64,5 +64,9 @@ COURSE.addChapter({
       title: "Kapitel 9 · Das Wichtigste",
       html: "Clarissa (eigentlich „Tina“) zeigt in der Ausstellung <b>Katis</b> Rock und Tasche als ihre eigenen. Laura hat einen <b>Plan</b>: Sie schickt ein <b>Selfie</b> mit dem <b>Datum</b> als Beweis an <b>Polizist Moser</b>.",
     },
+    {
+      type: "verbtrainer",
+      id: "k9-verbs",
+    },
   ],
 });
