@@ -283,11 +283,22 @@ function connect(url) {
   })()`);
   expect("verbtrainer: «не знаю» на кожну форму", revealOk === true, String(revealOk));
 
-  // Поділ дієслів порівну: сума рядків по всіх розділах = 50, різниця розмірів ≤ 1.
+  // Перенос: «не знаю» на Perfekt (geben у k4 вище) → слово зʼявляється як повторення (.is-review) у наступному розділі k5.
+  await go("#/k/k5");
+  const carryOk = await evalJs(`(() => {
+    const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
+    const g = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
+    if (!g) return 'нема geben у k5';
+    return g.classList.contains('is-review');
+  })()`);
+  expect("verbtrainer: «не знаю» переносить слово в наступний розділ", carryOk === true, String(carryOk));
+
+  // Поділ дієслів порівну: сума базових рядків по всіх розділах = 50, різниця розмірів ≤ 1.
+  // (.is-review — це перенесені дієслова з «не знаю», вони додаються понад базовий поділ.)
   const sizes = [];
   for (const href of JSON.parse(ids)) {
     await go(href);
-    sizes.push(await evalJs("document.querySelectorAll('.block.verbtrainer .vt-row').length"));
+    sizes.push(await evalJs("document.querySelectorAll('.block.verbtrainer .vt-row:not(.is-review)').length"));
   }
   const total = sizes.reduce((a, b) => a + b, 0);
   const spread = Math.max(...sizes) - Math.min(...sizes);

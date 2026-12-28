@@ -378,6 +378,8 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .vt-hint { color: var(--ink-soft); font-size: .85rem; }
 .vt-ex { color: var(--ink-soft); font-size: .9rem; }
 .vt-ex .vt-blank { color: var(--blue); font-style: italic; }
+.vt-row.is-review { border-color: var(--blue); background: var(--blue-soft); }
+.vt-review { color: var(--blue); font-weight: 700; flex: none; }
 
 /* ---------- творче ---------- */
 
