@@ -116,14 +116,15 @@ const COURSE = (function () {
      Слова зі словника js/glossary.js підкреслюються пунктиром; переклад у data-uk. */
   /* Unregelmäßige Verben (js/verbs.js). Werden gleichmäßig auf die Kapitel verteilt. */
   const VERBS = (typeof window !== "undefined" && Array.isArray(window.VERBS)) ? window.VERBS : [];
+  /* Розподіл «через крок» (round-robin), а не алфавітним зрізом: інакше в 1-му уроці
+     були б лише дієслова на «a». Кожен урок дістає мішанку літер; поділ стабільний і рівний. */
   function verbsForChapter(chapter) {
     const parts = chapters.length || 1;
     const idx = chapters.indexOf(chapter);
     if (idx < 0 || !VERBS.length) return [];
-    const base = Math.floor(VERBS.length / parts), rem = VERBS.length % parts;
-    let start = 0;
-    for (let i = 0; i < idx; i++) start += base + (i < rem ? 1 : 0);
-    return VERBS.slice(start, start + base + (idx < rem ? 1 : 0));
+    const out = [];
+    for (let i = idx; i < VERBS.length; i += parts) out.push(VERBS[i]);
+    return out;
   }
   const participleOnly = (perf) => perf.replace(/^(hat|ist)\s+/i, "");
   /* A1: Präteritum aktiv nur bei haben, sein, geben (es gab) und Modalverben. Sonst reicht Perfekt. */

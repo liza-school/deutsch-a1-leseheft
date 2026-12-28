@@ -243,15 +243,28 @@ function connect(url) {
   })()`);
   expect("verbtrainer: Präteritum необовʼязковий", verbsOk === true, String(verbsOk));
 
-  // k4: «geben» вимагає Präteritum — лише Perfekt не зараховує, з Präteritum → ✓.
-  await go("#/k/k4");
+  // Розподіл перемішаний (round-robin), тож знайдемо, у якому розділі живе geben, і наступний за ним.
+  let gebenHref = null, gebenNextHref = null;
+  const hrefs = JSON.parse(ids);
+  for (let i = 0; i < hrefs.length; i++) {
+    await go(hrefs[i]);
+    const has = await evalJs("!![...document.querySelectorAll('.block.verbtrainer .vt-row:not(.is-review)')].find((r) => r.querySelector('.vt-inf').textContent === 'geben')");
+    if (has === true) { gebenHref = hrefs[i]; gebenNextHref = hrefs[i + 1] || null; break; }
+  }
+  expect("verbtrainer: geben знайдено у розділі", !!gebenHref && !!gebenNextHref, gebenHref + " → " + gebenNextHref);
+
+  // geben вимагає Präteritum — лише Perfekt не зараховує, з Präteritum → ✓.
+  await go(gebenHref);
   const gebenReq = await evalJs(`(() => {
     const card = document.querySelector('.block.verbtrainer');
     const rows = [...card.querySelectorAll('.vt-row')];
+    // Усім Perfekt. Обовʼязковий Präteritum (поле без класу vt-opt) заповнюємо всім, КРІМ geben — його лишаємо порожнім.
     rows.forEach((row) => {
       const inf = row.querySelector('.vt-inf').textContent;
       const v = window.VERBS.find((x) => x.inf === inf);
-      row.querySelectorAll('.vt-field')[1].querySelector('.vt-input').value = v.perf; // усі Perfekt, Präteritum порожнє
+      const prat = row.querySelectorAll('.vt-field')[0].querySelector('.vt-input');
+      row.querySelectorAll('.vt-field')[1].querySelector('.vt-input').value = v.perf;
+      if (!prat.classList.contains('vt-opt') && inf !== 'geben') prat.value = v.prat;
     });
     card.querySelector('.btn').click();
     const notDone = card.querySelector('.done-mark').textContent !== '✓' && card.querySelector('.verdict').classList.contains('no');
@@ -263,8 +276,8 @@ function connect(url) {
   })()`);
   expect("verbtrainer: geben вимагає Präteritum", gebenReq === true, String(gebenReq));
 
-  // «не знаю» біля кожної форми (k4, geben): кнопка показує саме цю форму, синім і заблоковано.
-  await go("#/k/k4");
+  // «не знаю» біля кожної форми (geben): кнопка показує саме цю форму, синім і заблоковано.
+  await go(gebenHref);
   const revealOk = await evalJs(`(() => {
     const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
     const g = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
@@ -283,12 +296,12 @@ function connect(url) {
   })()`);
   expect("verbtrainer: «не знаю» на кожну форму", revealOk === true, String(revealOk));
 
-  // Перенос: «не знаю» на Perfekt (geben у k4 вище) → слово зʼявляється як повторення (.is-review) у наступному розділі k5.
-  await go("#/k/k5");
+  // Перенос: «не знаю» на Perfekt (geben вище) → слово зʼявляється як повторення (.is-review) у наступному розділі.
+  await go(gebenNextHref);
   const carryOk = await evalJs(`(() => {
     const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
     const g = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
-    if (!g) return 'нема geben у k5';
+    if (!g) return 'нема geben у наступному розділі';
     return g.classList.contains('is-review');
   })()`);
   expect("verbtrainer: «не знаю» переносить слово в наступний розділ", carryOk === true, String(carryOk));
