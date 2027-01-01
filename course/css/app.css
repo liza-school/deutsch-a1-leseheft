@@ -378,6 +378,9 @@ figcaption { color: var(--ink-soft); font-size: .85rem; }
 .vt-hint { color: var(--ink-soft); font-size: .85rem; }
 .vt-ex { color: var(--ink-soft); font-size: .9rem; }
 .vt-ex .vt-blank { color: var(--blue); font-style: italic; }
+.vt-prat-show { display: inline-flex; align-items: baseline; gap: 5px; padding: 1px 8px; border-radius: 999px; background: var(--blue-soft); border: 1px solid var(--blue); }
+.vt-prat-word { color: var(--blue); font-style: italic; font-weight: 700; }
+.vt-ex-prat .vt-prat-hl { color: var(--blue); font-weight: 700; }
 .vt-row.is-review { border-color: var(--blue); background: var(--blue-soft); }
 .vt-review { color: var(--blue); font-weight: 700; flex: none; }
 

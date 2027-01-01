@@ -220,28 +220,31 @@ function connect(url) {
   })()`);
   expect("order: перевірка кнопкою", orderOk === true, String(orderOk));
 
-  // Verben-Trainer (k1, звичайні дієслова): досить вписати Perfekt, Präteritum можна лишити порожнім → ✓.
+  // Verben-Trainer (k1): Präteritum надруковано (читати), Ліза вписує лише Perfekt → ✓.
   await go("#/k/k1");
   const verbsOk = await evalJs(`(() => {
     const card = document.querySelector('.block.verbtrainer');
     if (!card) return 'нема блоку';
     const rows = [...card.querySelectorAll('.vt-row')];
     if (!rows.length || !window.VERBS) return 'нема даних';
+    let pratShown = true, pratExample = true;
     rows.forEach((row) => {
       const inf = row.querySelector('.vt-inf').textContent;
       const v = window.VERBS.find((x) => x.inf === inf);
-      row.querySelectorAll('.vt-field')[1].querySelector('.vt-input').value = v.perf; // лише Perfekt
+      if (!row.querySelector('.vt-prat-word') || row.querySelector('.vt-prat-word').textContent !== v.prat) pratShown = false;
+      if (v.exPrat && !row.querySelector('.vt-ex-prat .vt-prat-hl')) pratExample = false;
+      row.querySelector('.vt-field .vt-input').value = v.perf; // вписуємо лише Perfekt
     });
     card.querySelector('.btn').click();
-    const perfs = [...card.querySelectorAll('.vt-field:nth-child(2) .vt-input')];
+    const perfs = [...card.querySelectorAll('.vt-field .vt-input')];
     const blanks = [...card.querySelectorAll('.vt-blank')];
-    return rows.length >= 4
+    return rows.length >= 4 && pratShown && pratExample
       && card.querySelector('.verdict').classList.contains('ok')
       && card.querySelector('.done-mark').textContent === '✓'
       && perfs.every((i) => i.classList.contains('right'))
       && blanks.length > 0 && blanks.every((x) => x.textContent !== '…');
   })()`);
-  expect("verbtrainer: Präteritum необовʼязковий", verbsOk === true, String(verbsOk));
+  expect("verbtrainer: Präteritum надруковано + приклад, Perfekt зараховується", verbsOk === true, String(verbsOk));
 
   // Розподіл перемішаний (round-robin), тож знайдемо, у якому розділі живе geben, і наступний за ним.
   let gebenHref = null, gebenNextHref = null;
@@ -253,48 +256,22 @@ function connect(url) {
   }
   expect("verbtrainer: geben знайдено у розділі", !!gebenHref && !!gebenNextHref, gebenHref + " → " + gebenNextHref);
 
-  // geben вимагає Präteritum — лише Perfekt не зараховує, з Präteritum → ✓.
-  await go(gebenHref);
-  const gebenReq = await evalJs(`(() => {
-    const card = document.querySelector('.block.verbtrainer');
-    const rows = [...card.querySelectorAll('.vt-row')];
-    // Усім Perfekt. Обовʼязковий Präteritum (поле без класу vt-opt) заповнюємо всім, КРІМ geben — його лишаємо порожнім.
-    rows.forEach((row) => {
-      const inf = row.querySelector('.vt-inf').textContent;
-      const v = window.VERBS.find((x) => x.inf === inf);
-      const prat = row.querySelectorAll('.vt-field')[0].querySelector('.vt-input');
-      row.querySelectorAll('.vt-field')[1].querySelector('.vt-input').value = v.perf;
-      if (!prat.classList.contains('vt-opt') && inf !== 'geben') prat.value = v.prat;
-    });
-    card.querySelector('.btn').click();
-    const notDone = card.querySelector('.done-mark').textContent !== '✓' && card.querySelector('.verdict').classList.contains('no');
-    const g = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
-    g.querySelectorAll('.vt-field')[0].querySelector('.vt-input').value = window.VERBS.find((x) => x.inf === 'geben').prat;
-    card.querySelector('.btn').click();
-    const doneNow = card.querySelector('.done-mark').textContent === '✓' && card.querySelector('.verdict').classList.contains('ok');
-    return notDone && doneNow;
-  })()`);
-  expect("verbtrainer: geben вимагає Präteritum", gebenReq === true, String(gebenReq));
-
-  // «не знаю» біля кожної форми (geben): кнопка показує саме цю форму, синім і заблоковано.
+  // «не знаю» біля Perfekt (geben): показує Perfekt синім і заблоковано; Präteritum лише надруковано (не поле).
   await go(gebenHref);
   const revealOk = await evalJs(`(() => {
     const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
     const g = rows.find((r) => r.querySelector('.vt-inf').textContent === 'geben');
     if (!g) return 'нема geben';
     const v = window.VERBS.find((x) => x.inf === 'geben');
-    const fields = g.querySelectorAll('.vt-field');
-    const pratBtn = fields[0].querySelector('.ghost-btn');
-    const perfBtn = fields[1].querySelector('.ghost-btn');
-    pratBtn.click(); perfBtn.click();
-    const prat = fields[0].querySelector('.vt-input');
-    const perf = fields[1].querySelector('.vt-input');
-    return prat.value === v.prat && perf.value === v.perf
-      && prat.disabled && perf.disabled
-      && prat.classList.contains('revealed') && perf.classList.contains('revealed')
-      && pratBtn.disabled && perfBtn.disabled;
+    const noPratInput = g.querySelectorAll('.vt-field').length === 1; // лише поле Perfekt
+    const pratShown = g.querySelector('.vt-prat-word') && g.querySelector('.vt-prat-word').textContent === v.prat;
+    const perfBtn = g.querySelector('.vt-field .ghost-btn');
+    perfBtn.click();
+    const perf = g.querySelector('.vt-field .vt-input');
+    return noPratInput && pratShown
+      && perf.value === v.perf && perf.disabled && perf.classList.contains('revealed') && perfBtn.disabled;
   })()`);
-  expect("verbtrainer: «не знаю» на кожну форму", revealOk === true, String(revealOk));
+  expect("verbtrainer: «не знаю» показує Perfekt, Präteritum надруковано", revealOk === true, String(revealOk));
 
   // Перенос: «не знаю» на Perfekt (geben вище) → слово зʼявляється як повторення (.is-review) у наступному розділі.
   await go(gebenNextHref);

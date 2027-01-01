@@ -127,8 +127,8 @@ const COURSE = (function () {
     return out;
   }
   const participleOnly = (perf) => perf.replace(/^(hat|ist)\s+/i, "");
-  /* A1: Präteritum aktiv nur bei haben, sein, geben (es gab) und Modalverben. Sonst reicht Perfekt. */
-  const PRAT_REQUIRED = new Set(["haben", "sein", "geben", "können", "müssen", "mögen", "wollen", "dürfen", "sollen"]);
+  /* A1: Liza tippt nur das Perfekt. Das Präteritum steht gedruckt da (sie kennt es eh nicht),
+     mit einem Lesesatz als Beispiel — so sieht sie die Form im Kontext. */
 
   /* Weiß Liza das Perfekt nicht («не знаю»), wandert das Verb ins nächste Kapitel (store.carry).
      Dort erscheint es als Wiederholung, bis sie es richtig tippt — dann verschwindet es. */
@@ -848,14 +848,28 @@ const COURSE = (function () {
       if (!verbs.length) return card("verbtrainer", b.title || "Verben-Trainer", doneMark, [el("p", { class: "block-hint", text: "Keine Verben." })]);
 
       const participle = (v) => participleOnly(v.perf);
+      // Речення у Präteritum для читання: *зірочки* виділяють форму (і відокремлений префікс).
+      function starLine(text, hlClass) {
+        const frag = document.createDocumentFragment();
+        text.split("*").forEach((seg, i) => {
+          if (!seg) return;
+          frag.append(i % 2 ? el("b", { class: hlClass, text: seg }) : document.createTextNode(seg));
+        });
+        return frag;
+      }
       verbs.forEach((v) => {
         const isReview = reviewInfs.has(v.inf);
-        const needsPrat = PRAT_REQUIRED.has(v.inf); // Präteritum обовʼязковий лише тут; решті — опційно
-        const prat = el("input", { class: "answer-input vt-input" + (needsPrat ? "" : " vt-opt"), type: "text", placeholder: "Präteritum", title: needsPrat ? "" : "freiwillig", autocomplete: "off" });
         const perf = el("input", { class: "answer-input vt-input", type: "text", placeholder: "Perfekt", autocomplete: "off" });
         const hintBtn = el("button", { class: "ghost-btn tiny", type: "button", text: "💡", title: "Präsens zeigen" });
         const hintText = el("span", { class: "vt-hint" });
         hintBtn.addEventListener("click", () => { hintText.textContent = "Präsens: er/sie/es " + v.pres; });
+
+        // Präteritum друкуємо (Ліза його не вписує) + речення-приклад із виділеною формою.
+        const pratBadge = el("span", { class: "vt-prat-show" },
+          el("span", { class: "vt-lab", text: "Prät." }), el("b", { class: "vt-prat-word", text: v.prat }));
+        const exPrat = v.exPrat
+          ? el("div", { class: "vt-ex vt-ex-prat" }, document.createTextNode("📖 "), starLine(v.exPrat, "vt-prat-hl"))
+          : null;
 
         let exBlank = null, exSentence = null;
         if (v.ex && v.ex.indexOf("…") >= 0) {
@@ -864,30 +878,27 @@ const COURSE = (function () {
           exSentence = el("div", { class: "vt-ex" }, document.createTextNode("📖 " + v.ex.slice(0, cut)), exBlank, document.createTextNode(v.ex.slice(cut + 1)));
         }
 
-        // «не знаю» біля кожної форми: показує саме цю форму (синім, заблоковано).
+        // «не знаю» біля Perfekt: показує форму (синім, заблоковано) і переносить у наступний урок.
         function revealField(input, value, btn) {
           input.value = value;
           input.classList.remove("right", "wrong");
           input.classList.add("revealed");
           input.disabled = true; btn.disabled = true;
         }
-        const pratReveal = el("button", { class: "ghost-btn tiny", type: "button", text: "не знаю", title: "Präteritum zeigen" });
         const perfReveal = el("button", { class: "ghost-btn tiny", type: "button", text: "не знаю", title: "Perfekt zeigen" });
-        pratReveal.addEventListener("click", () => revealField(prat, v.prat, pratReveal));
-        // Perfekt «не знаю» → Verb wandert ins nächste Kapitel.
         perfReveal.addEventListener("click", () => { revealField(perf, v.perf, perfReveal); if (exBlank) exBlank.textContent = participle(v); carrySet(v.inf, nextId); });
 
         const row = el("div", { class: "vt-row" + (isReview ? " is-review" : "") },
           el("div", { class: "vt-prompt" },
             isReview ? el("span", { class: "vt-review", text: "↩", title: "з минулого уроку" }) : null,
-            el("span", { class: "vt-inf", text: v.inf }), el("span", { class: "vt-uk", text: v.uk })),
+            el("span", { class: "vt-inf", text: v.inf }), el("span", { class: "vt-uk", text: v.uk }),
+            pratBadge, hintBtn),
+          hintText, exPrat,
           el("div", { class: "vt-fields" },
-            el("span", { class: "vt-field" }, el("span", { class: "vt-lab", text: "Prät." }), prat, pratReveal),
-            el("span", { class: "vt-field" }, el("span", { class: "vt-lab", text: "Perf." }), perf, perfReveal),
-            hintBtn),
-          hintText, exSentence);
+            el("span", { class: "vt-field" }, el("span", { class: "vt-lab", text: "Perf." }), perf, perfReveal)),
+          exSentence);
         list.append(row);
-        rows.push({ v, prat, perf, exBlank, needsPrat });
+        rows.push({ v, perf, exBlank });
       });
 
       const isRevealed = (input) => input.classList.contains("revealed");
@@ -904,11 +915,10 @@ const COURSE = (function () {
         let ok = true, anyEmpty = false, anyRevealed = false;
         rows.forEach((r) => {
           const pf = checkField(r.perf, [r.v.perf, participle(r.v)], true);
-          const pt = checkField(r.prat, [r.v.prat], r.needsPrat); // звичайні: порожнє Präteritum не блокує
           if (pf.done && !isRevealed(r.perf)) carryClear(r.v.inf); // Perfekt richtig getippt → nicht mehr mitschleppen
-          if (pf.blocks || pt.blocks) ok = false;
-          if (pf.emptyReq || pt.emptyReq) anyEmpty = true;
-          if (isRevealed(r.perf) || isRevealed(r.prat)) anyRevealed = true;
+          if (pf.blocks) ok = false;
+          if (pf.emptyReq) anyEmpty = true;
+          if (isRevealed(r.perf)) anyRevealed = true;
           if (pf.done && r.exBlank) r.exBlank.textContent = participle(r.v);
         });
         if (ok) {
@@ -917,12 +927,12 @@ const COURSE = (function () {
           doneMark.textContent = "✓"; markDone(ctx.key);
         } else {
           verdict.className = "verdict no";
-          verdict.textContent = anyEmpty ? "Füll das Perfekt (Präteritum ist freiwillig). Stuck? «не знаю»." : "Noch nicht. Grün ist richtig, rot nochmal (💡 = Präsens, «не знаю» zeigt die Form).";
+          verdict.textContent = anyEmpty ? "Füll das Perfekt. Stuck? «не знаю»." : "Noch nicht. Grün ist richtig, rot nochmal (💡 = Präsens, «не знаю» zeigt das Perfekt).";
         }
       });
 
       const help = el("p", { class: "block-hint", html: b.html ||
-        "Впиши <b>Perfekt</b> (і за бажанням <b>Präteritum</b>), тоді «Prüfen». Für haben, sein, geben (es gab) und Modalverben (können, müssen …) ist das Präteritum Pflicht. Не знаєш форму — тисни «не знаю» біля неї (покаже синім). 💡 покаже Präsens. Дієслова не за алфавітом. Якщо Perfekt не знаєш (тиснеш «не знаю»), слово з ↩ зʼявиться ще раз у наступному уроці — поки не впишеш його правильно. Це додаткові неправильні дієслова, не лише з розділу." });
+        "<b>Präteritum</b> уже надруковано синім — просто читай його в реченні 📖 (так бачиш форму в контексті). Твоє завдання — вписати <b>Perfekt</b>, тоді «Prüfen». Не знаєш Perfekt — тисни «не знаю» біля поля (покаже синім). 💡 покаже Präsens. Дієслова не за алфавітом. Якщо Perfekt не знаєш (тиснеш «не знаю»), слово з ↩ зʼявиться ще раз у наступному уроці — поки не впишеш його правильно. Це додаткові неправильні дієслова, не лише з розділу." });
       return card("verbtrainer", b.title || "Verben-Trainer · unregelmäßige Verben", doneMark, [
         help, list, el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);
