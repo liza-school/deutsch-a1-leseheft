@@ -848,6 +848,16 @@ const COURSE = (function () {
       if (!verbs.length) return card("verbtrainer", b.title || "Verben-Trainer", doneMark, [el("p", { class: "block-hint", text: "Keine Verben." })]);
 
       const participle = (v) => participleOnly(v.perf);
+      /* Präteritum по особах із надрукованої форми (= ich/er). Для A1 показуємо лише
+         я/ти/він/ми: du +(e)st, wir/sie +(e)n. Відокремлюваний префікс лишаємо в кінці. */
+      function pratPersons(v) {
+        const parts = v.prat.split(" ");
+        const base = parts[0];
+        const suff = parts.length > 1 ? " " + parts.slice(1).join(" ") : "";
+        const du = base + (/[sßzxtd]$/.test(base) ? "est" : "st") + suff;
+        const pl = base + (/e$/.test(base) ? "n" : "en") + suff;
+        return "ich/er/sie/es " + v.prat + " · du " + du + " · wir/sie/Sie " + pl;
+      }
       // Речення у Präteritum для читання: *зірочки* виділяють форму (і відокремлений префікс).
       function starLine(text, hlClass) {
         const frag = document.createDocumentFragment();
@@ -861,8 +871,10 @@ const COURSE = (function () {
         const isReview = reviewInfs.has(v.inf);
         const perf = el("input", { class: "answer-input vt-input", type: "text", placeholder: "Perfekt", autocomplete: "off" });
         const hintBtn = el("button", { class: "ghost-btn tiny", type: "button", text: "💡", title: "Präsens zeigen" });
+        const personBtn = el("button", { class: "ghost-btn tiny", type: "button", text: "особи", title: "Präteritum: ich / du / er / wir" });
         const hintText = el("span", { class: "vt-hint" });
         hintBtn.addEventListener("click", () => { hintText.textContent = "Präsens: er/sie/es " + v.pres; });
+        personBtn.addEventListener("click", () => { hintText.textContent = "Prät.: " + pratPersons(v); });
 
         // Präteritum друкуємо (Ліза його не вписує) + речення-приклад із виділеною формою.
         const pratBadge = el("span", { class: "vt-prat-show" },
@@ -892,7 +904,7 @@ const COURSE = (function () {
           el("div", { class: "vt-prompt" },
             isReview ? el("span", { class: "vt-review", text: "↩", title: "з минулого уроку" }) : null,
             el("span", { class: "vt-inf", text: v.inf }), el("span", { class: "vt-uk", text: v.uk }),
-            pratBadge, hintBtn),
+            pratBadge, personBtn, hintBtn),
           hintText, exPrat,
           el("div", { class: "vt-fields" },
             el("span", { class: "vt-field" }, el("span", { class: "vt-lab", text: "Perf." }), perf, perfReveal)),
@@ -932,7 +944,7 @@ const COURSE = (function () {
       });
 
       const help = el("p", { class: "block-hint", html: b.html ||
-        "<b>Präteritum</b> уже надруковано синім — просто читай його в реченні 📖 (так бачиш форму в контексті). Твоє завдання — вписати <b>Perfekt</b>, тоді «Prüfen». Не знаєш Perfekt — тисни «не знаю» біля поля (покаже синім). 💡 покаже Präsens. Дієслова не за алфавітом. Якщо Perfekt не знаєш (тиснеш «не знаю»), слово з ↩ зʼявиться ще раз у наступному уроці — поки не впишеш його правильно. Це додаткові неправильні дієслова, не лише з розділу." });
+        "<b>Präteritum</b> уже надруковано синім — просто читай його в реченні 📖 (так бачиш форму в контексті). Твоє завдання — вписати <b>Perfekt</b>, тоді «Prüfen». Не знаєш Perfekt — тисни «не знаю» біля поля (покаже синім). 💡 покаже Präsens, «особи» — Präteritum для я/ти/він/ми. Дієслова не за алфавітом. Якщо Perfekt не знаєш (тиснеш «не знаю»), слово з ↩ зʼявиться ще раз у наступному уроці — поки не впишеш його правильно. Це додаткові неправильні дієслова, не лише з розділу." });
       return card("verbtrainer", b.title || "Verben-Trainer · unregelmäßige Verben", doneMark, [
         help, list, el("div", { class: "toolbar" }, checkBtn), verdict,
       ]);

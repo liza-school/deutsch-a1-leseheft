@@ -246,6 +246,28 @@ function connect(url) {
   })()`);
   expect("verbtrainer: Präteritum надруковано + приклад, Perfekt зараховується", verbsOk === true, String(verbsOk));
 
+  // Кнопка «особи»: показує Präteritum по особах (du +(e)st, wir/sie +(e)n), префікс у кінці.
+  await go("#/k/k1");
+  const personsOk = await evalJs(`(() => {
+    const rows = [...document.querySelectorAll('.block.verbtrainer .vt-row')];
+    const pick = (inf) => rows.find((r) => r.querySelector('.vt-inf').textContent === inf);
+    const show = (inf) => { const r = pick(inf); if (!r) return null; r.querySelectorAll('.ghost-btn').find ? 0 : 0;
+      const btn = [...r.querySelectorAll('.ghost-btn')].find((b) => b.textContent === 'особи'); btn.click();
+      return r.querySelector('.vt-hint').textContent; };
+    const out = {};
+    ['fahren','abfahren','essen','können','wissen','wehtun'].forEach((inf) => { if (pick(inf)) out[inf] = show(inf); });
+    return JSON.stringify(out);
+  })()`);
+  let po = null; try { po = JSON.parse(personsOk); } catch (e) {}
+  const personsGood = !!po
+    && (!po.fahren  || po.fahren  === "Prät.: ich/er/sie/es fuhr · du fuhrst · wir/sie/Sie fuhren")
+    && (!po.abfahren|| po.abfahren=== "Prät.: ich/er/sie/es fuhr ab · du fuhrst ab · wir/sie/Sie fuhren ab")
+    && (!po.essen   || po.essen   === "Prät.: ich/er/sie/es aß · du aßest · wir/sie/Sie aßen")
+    && (!po["können"] || po["können"] === "Prät.: ich/er/sie/es konnte · du konntest · wir/sie/Sie konnten")
+    && (!po.wissen  || po.wissen  === "Prät.: ich/er/sie/es wusste · du wusstest · wir/sie/Sie wussten")
+    && (!po.wehtun  || po.wehtun  === "Prät.: ich/er/sie/es tat weh · du tatest weh · wir/sie/Sie taten weh");
+  expect("verbtrainer: «особи» відмінює Präteritum", personsGood, personsOk);
+
   // Розподіл перемішаний (round-robin), тож знайдемо, у якому розділі живе geben, і наступний за ним.
   let gebenHref = null, gebenNextHref = null;
   const hrefs = JSON.parse(ids);
